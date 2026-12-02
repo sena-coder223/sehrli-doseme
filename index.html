@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sehrli Döşəmə — interaktiv proyeksiya oyunları</title>
+<meta name="description" content="Proyektor və kamera ilə döşəməni və ya divarı interaktiv oyun sahəsinə çevirir. Xüsusi qayğıya ehtiyacı olan uşaqlarla seanslar üçün.">
+<meta name="theme-color" content="#0a0f1f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2338bdf8'/%3E%3Cstop offset='1' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ccircle cx='24' cy='28' r='7' fill='%23fff' opacity='.9'/%3E%3Ccircle cx='42' cy='38' r='5' fill='%23fde047'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sehrli Döşəmə">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="stage" aria-label="Oyun sahəsi"></canvas>
+
+<main id="menu" class="screen">
+  <header class="brand">
+    <button id="logo" class="logo" type="button" aria-label="Sehrli Döşəmə">
+      <span class="logo-mark" aria-hidden="true"></span>
+    </button>
+    <div>
+      <h1>Sehrli Döşəmə</h1>
+      <p class="lead">Proyektor və kamera döşəməni oyun sahəsinə çevirir. Uşaq hərəkət edir, görüntü ona cavab verir.</p>
+    </div>
+  </header>
+
+  <div class="camera-bar">
+    <span id="camStatus" class="chip">Kamera bağlıdır — toxunuşla sınaya bilərsiniz</span>
+    <button id="camToggle" class="btn primary" type="button">Kameranı aç</button>
+    <button id="openSettings" class="btn" type="button">Ayarlar</button>
+    <button id="fullscreen" class="btn" type="button">Tam ekran</button>
+  </div>
+
+  <section class="games" id="gameList" aria-label="Oyunlar"></section>
+
+  <footer class="footer">
+    <a href="https://aze-ai.az" target="_blank" rel="noopener">By security_group</a>
+  </footer>
+</main>
+
+<section id="settings" class="screen overlay hidden" aria-labelledby="settingsTitle">
+  <div class="panel">
+    <h2 id="settingsTitle">Ayarlar</h2>
+
+    <label class="field">
+      <span>Kamera</span>
+      <select id="camSelect"><option value="">Avtomatik</option></select>
+    </label>
+
+    <label class="field">
+      <span>Həssaslıq <output id="sensOut">50</output></span>
+      <input id="sensitivity" type="range" min="0" max="100" value="50">
+      <small>Uşaq yüngül hərəkət edəndə görüntü reaksiya vermirsə, artırın. Heç kim yoxdursa və görüntü öz-özünə reaksiya verirsə, azaldın.</small>
+    </label>
+
+    <label class="toggle"><input id="soundOn" type="checkbox" checked> <span>Səs effektləri</span></label>
+    <label class="toggle"><input id="debugOn" type="checkbox"> <span>Hərəkət xəritəsini göstər</span></label>
+
+    <div class="row">
+      <button id="openCalibrate" class="btn primary" type="button">Proyeksiyanı kalibrlə</button>
+      <button id="closeSettings" class="btn" type="button">Bağla</button>
+    </div>
+  </div>
+</section>
+
+<section id="calibrate" class="screen hidden" aria-labelledby="calTitle">
+  <div class="cal-panel">
+    <h2 id="calTitle">Kalibrləmə</h2>
+    <p>Proyeksiyanın 4 küncündə rəqəmli işarələr var. Aşağıdakı kamera görüntüsündə həmin işarələri tapın və uyğun rəqəmli nöqtəni onların üstünə çəkin.</p>
+    <canvas id="calView" width="480" height="360"></canvas>
+    <div class="row">
+      <button id="calMirror" class="btn" type="button">Güzgü</button>
+      <button id="calReset" class="btn" type="button">Sıfırla</button>
+      <button id="calSave" class="btn primary" type="button">Yadda saxla</button>
+    </div>
+  </div>
+</section>
+
+<div id="hud" class="hud hidden">
+  <button id="backToMenu" class="btn ghost" type="button">← Menyu</button>
+  <div id="hudText" class="hud-text" aria-live="polite"></div>
+</div>
+
+<script src="motion.js"></script>
+<script src="sound.js"></script>
+<script src="games.js"></script>
+<script src="app.js"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>
