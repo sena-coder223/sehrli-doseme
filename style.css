@@ -400,3 +400,5 @@ input[type="range"] { accent-color: var(--accent); }
 .lic-box textarea { width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); color: var(--text); font: 13px/1.4 ui-monospace, monospace; resize: none; word-break: break-all; }
 a.btn { text-decoration: none; display: inline-block; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.btn.wa { align-self: flex-start; background: #1f8f4e; border-color: transparent; color: #fff; }
+.btn.wa:hover { background: #22a65a; }

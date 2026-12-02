@@ -55,6 +55,15 @@ async function telegram(text) {
   if (!r.ok) throw new Error(`Telegram ${r.status}`);
 }
 
+async function whatsapp(text) {
+  const phone = process.env.WHATSAPP_PHONE;
+  const key = process.env.CALLMEBOT_APIKEY;
+  if (!phone || !key) throw new Error('WhatsApp is not configured');
+  const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(phone)}&apikey=${encodeURIComponent(key)}&text=${encodeURIComponent(text)}`;
+  const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(`CallMeBot ${r.status}`);
+}
+
 function body(req) {
   if (req.body && typeof req.body === 'object') return req.body;
   try { return JSON.parse(req.body || '{}'); } catch { return {}; }
@@ -69,4 +78,4 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 const siteOf = req => `https://${String(req.headers['x-forwarded-host'] || req.headers.host || 'sehrli-doseme.vercel.app').split(',')[0].trim()}`;
 
-module.exports = { TIERS, siteOf, sign, verify, pinOk, clean, telegram, body, send, wait };
+module.exports = { TIERS, siteOf, sign, verify, pinOk, clean, telegram, whatsapp, body, send, wait };

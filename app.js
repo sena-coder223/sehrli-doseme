@@ -408,7 +408,10 @@
     if (!pro && !screens.pro.classList.contains('hidden')) show('menu');
   }
 
+  const OWNER_WA = '994552107111';
+
   function openAccess() {
+    $('reqWa').classList.add('hidden');
     $('codeMsg').textContent = '';
     $('reqMsg').textContent = '';
     show('access');
@@ -455,6 +458,9 @@
       const btn = e.target.querySelector('button[type="submit"]');
       btn.disabled = true;
       msg('reqMsg', 'Göndərilir…');
+      const tierLabel = $('reqTier').selectedOptions[0].textContent.split(' — ')[0];
+      const waText = [`Salam! Sehrli Döşəmə üçün müraciət edirəm.`, `Ad: ${$('reqName').value.trim()}`, `Telefon: ${$('reqPhone').value.trim()}`, `Paket: ${tierLabel}`, $('reqNote').value.trim() ? `Qeyd: ${$('reqNote').value.trim()}` : ''].filter(Boolean).join('\n');
+      $('reqWa').href = `https://wa.me/${OWNER_WA}?text=${encodeURIComponent(waText)}`;
       let res;
       try {
         res = await License.request({
@@ -465,11 +471,13 @@
       btn.disabled = false;
       if (res.ok) {
         msg('reqMsg', 'Müraciətiniz qəbul olundu. Tezliklə WhatsApp və ya zəng ilə əlaqə saxlayacağıq.', 'ok');
+        $('reqWa').classList.remove('hidden');
         e.target.reset();
       } else if (res.reason === 'fields') {
         msg('reqMsg', 'Adınızı və düzgün telefon nömrəsini yazın.', 'err');
       } else {
-        msg('reqMsg', 'Müraciət göndərilmədi. İnterneti yoxlayıb bir az sonra yenidən cəhd edin.', 'err');
+        msg('reqMsg', 'Müraciət göndərilmədi. Aşağıdakı düymə ilə WhatsApp-da yazın.', 'err');
+        $('reqWa').classList.remove('hidden');
       }
     });
 
