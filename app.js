@@ -514,18 +514,21 @@
       const link = `${location.origin}/#kod=${res.code}`;
       const name = $('issName').value.trim();
       $('issInfo').textContent = `${name} · ${License.TIER_NAMES[res.tier]} · ${res.exp} tarixinədək`;
-      $('issLink').value = link;
-      const text = `Salam, ${name}! Sehrli Döşəmə — ${License.TIER_NAMES[res.tier]} paketiniz hazırdır (${res.exp} tarixinədək). Bu linki həmin cihazda açın, oyunlar avtomatik açılacaq:\n${link}`;
+      $('issLink').value = res.code;
+      $('issLink').dataset.link = link;
+      const text = `Salam, ${name}! Sehrli Döşəmə — ${License.TIER_NAMES[res.tier]} paketiniz hazırdır (${res.exp} tarixinədək). Bu linki həmin cihazda açın, oyunlar avtomatik açılacaq:\n${link}\n\nLink açılmasa, saytda “Bütün oyunları aç” bölməsində bu kodu yazın:\n${res.code}`;
       const digits = $('issPhone').value.replace(/\D/g, '');
       const wa = digits.length === 10 && digits[0] === '0' ? `994${digits.slice(1)}` : digits.length === 9 ? `994${digits}` : digits;
       $('issWa').href = `https://wa.me/${wa}?text=${encodeURIComponent(text)}`;
       $('issResult').classList.remove('hidden');
     });
-    $('issCopy').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText($('issLink').value); $('issCopy').textContent = 'Kopyalandı'; }
+    const copyBtn = (id, label, get) => $(id).addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(get()); $(id).textContent = 'Kopyalandı'; }
       catch { $('issLink').select(); }
-      setTimeout(() => { $('issCopy').textContent = 'Linki kopyala'; }, 1600);
+      setTimeout(() => { $(id).textContent = label; }, 1600);
     });
+    copyBtn('issCopy', 'Kodu kopyala', () => $('issLink').value);
+    copyBtn('issCopyLink', 'Linki kopyala', () => $('issLink').dataset.link);
     $('closeAdmin').addEventListener('click', () => {
       pin = '';
       $('pinForm').classList.remove('hidden');
