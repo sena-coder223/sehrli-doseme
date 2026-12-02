@@ -398,6 +398,7 @@
       $('openAccess').textContent = 'Bütün oyunları aç';
       $('openAccess').classList.add('primary');
     }
+    $('landing').classList.toggle('compact', !!lic);
     $('openProBtn').classList.toggle('hidden', !pro);
     $('rirBtn').classList.toggle('hidden', !(settings.proRir && pro));
     const box = $('licBox');
@@ -444,6 +445,7 @@
   function bindAccess() {
     License.onChange(renderAccess);
     $('openAccess').addEventListener('click', openAccess);
+    $('landAccess').addEventListener('click', openAccess);
     $('closeAccess').addEventListener('click', () => show('menu'));
     $('openProBtn').addEventListener('click', () => { Report.abc.render($('abcBody'), settings.child); show('pro'); });
     $('licLogout').addEventListener('click', () => {
