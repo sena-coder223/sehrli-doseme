@@ -718,6 +718,7 @@
     $('openGuide').addEventListener('click', () => show('guide'));
     $('closeGuide').addEventListener('click', () => show('menu'));
     $('openManual').addEventListener('click', () => show('manual'));
+    $('topManual').addEventListener('click', () => show('manual'));
     $('closeManual').addEventListener('click', () => show('menu'));
     $('openProGuide').addEventListener('click', () => show('proGuide'));
     $('closeProGuide').addEventListener('click', () => show('pro'));
