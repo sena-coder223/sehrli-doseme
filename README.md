@@ -35,7 +35,7 @@ Proyektor və veb-kamera ilə döşəməni və ya divarı interaktiv oyun sahəs
 
 ## Mütəxəssis rejimi
 
-Loqoya 5 dəfə toxunanda açılır, valideyn menyusunda görünmür.
+Mütəxəssis və Mərkəz paketində menyuda **Mütəxəssis rejimi** düyməsi görünür.
 
 **Mütəxəssis təlimatı** paneldən açılır: seansa hazırlıq, mənimsəmə meyarları, hər oyunda nəyin ölçüldüyü, hər alətin addım-addım istifadəsi və qiymətləndirilməsi, nümunə seans planı.
 
@@ -99,7 +99,16 @@ Qeyd: NCAEP-dəki Sensory Integration® dəlili təlim keçmiş erqoterapevtin a
 
 Kamera olmadan da toxunuşla və ya siçanla sınamaq olar.
 
-Loqoya 5 dəfə toxunanda Mütəxəssis rejimi açılır, Ayarlara oradan da keçmək olar.
+Mütəxəssis rejimindən Ayarlara da keçmək olar.
+
+## Paketlər və giriş
+
+- Pulsuz: **Balıq gölü** və **Rəngi tap**. Qalan oyunlar menyuda görünür, amma kilidlidir.
+- **Valideyn** paketi bütün oyunları açır. **Mütəxəssis** və **Mərkəz** paketi bunlara əlavə dərs rejimini, FCT, RIR və ABC qeydlərini açır.
+- Müraciət forması Telegram bildirişi göndərir (`/api/request`), mesajda saytın ünvanı olur.
+- Admin paneli loqoya 5 dəfə toxunanda açılır. PIN ilə daxil olub ad, telefon, paket və müddət (1, 6, 12 ay) seçilir, imzalı kod və `#kod=` linki yaranır, WhatsApp ilə göndərilir. Link açılanda paket həmin cihazda avtomatik aktivləşir.
+- Kod HMAC ilə imzalanır, serverdə yoxlanılır (`/api/verify`). İnternetsiz cihaz son yoxlamadan sonra 14 gün işləyir.
+- Vercel mühit dəyişənləri: `LICENSE_SECRET` (ən azı 24 simvol), `ADMIN_PIN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
 
 ## Texniki qeydlər
 

@@ -1,5 +1,5 @@
-const CACHE = 'doseme-v6';
-const ASSETS = ['./', 'index.html', 'style.css', 'motion.js', 'sound.js', 'games.js', 'report.js', 'app.js', 'manifest.webmanifest', 'img/icon-192.png', 'img/icon-512.png'];
+const CACHE = 'doseme-v7';
+const ASSETS = ['./', 'index.html', 'style.css', 'motion.js', 'sound.js', 'games.js', 'report.js', 'license.js', 'app.js', 'manifest.webmanifest', 'img/icon-192.png', 'img/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
@@ -13,7 +13,8 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  if (new URL(e.request.url).origin !== self.location.origin) return;
+  const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   e.respondWith(
     fetch(e.request)
       .then(res => {

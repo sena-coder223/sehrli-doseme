@@ -4,8 +4,8 @@
 
   const stage = $('stage');
   const ctx = stage.getContext('2d');
-  const screens = { menu: $('menu'), settings: $('settings'), calibrate: $('calibrate'), report: $('report'), guide: $('guide'), pro: $('pro'), manual: $('manual'), proGuide: $('proGuide') };
-  const OVERLAYS = ['settings', 'report', 'guide', 'pro', 'manual', 'proGuide'];
+  const screens = { menu: $('menu'), settings: $('settings'), calibrate: $('calibrate'), report: $('report'), guide: $('guide'), pro: $('pro'), manual: $('manual'), proGuide: $('proGuide'), access: $('access'), admin: $('admin') };
+  const OVERLAYS = ['settings', 'report', 'guide', 'pro', 'manual', 'proGuide', 'access', 'admin'];
   const hud = $('hud');
   const hudText = $('hudText');
 
@@ -77,7 +77,7 @@
     $('breakSec').value = String(settings.breakSec);
     $('lessonSet').value = settings.lessonSet;
     $('lessonTrials').value = String(settings.lessonTrials);
-    $('rirBtn').classList.toggle('hidden', !settings.proRir);
+    $('rirBtn').classList.toggle('hidden', !(settings.proRir && License.isPro()));
   }
 
   function resize() {
@@ -169,6 +169,7 @@
   let choice = [];
 
   function play(def, chosen = false) {
+    if (def.id === 'lesson' ? !License.isPro() : !License.canPlay(def.id)) { openAccess(); return; }
     Sound.unlock();
     current = def;
     game = def.create();
@@ -207,14 +208,14 @@
     return { x: W - s - 14, y: H - s * 1.15 - 18, w: s, h: s * 1.15 };
   }
   function updateFct(dt) {
-    if (!settings.proFct || current.id === 'cards') return;
+    if (!settings.proFct || !License.isPro() || current.id === 'cards') return;
     const r = fctRect();
     const lvl = liveInput.hit(r.x + r.w / 2, r.y + r.h / 2, r.w * 0.4).level;
     fctCard.hold = lvl > 0.45 ? fctCard.hold + dt : Math.max(0, fctCard.hold - dt * 1.5);
     if (fctCard.hold >= 1) startBreak();
   }
   function drawFct() {
-    if (!settings.proFct || current.id === 'cards') return;
+    if (!settings.proFct || !License.isPro() || current.id === 'cards') return;
     const r = fctRect();
     const k = Math.min(1, fctCard.hold);
     ctx.save();
@@ -314,7 +315,7 @@
   }
 
   function openChoose() {
-    const pool = previews.slice();
+    const pool = previews.filter(p => License.canPlay(p.def.id));
     choice = [];
     while (choice.length < 3 && pool.length) {
       choice.push({ p: pool.splice(Math.floor(Math.random() * pool.length), 1)[0], hold: 0 });
@@ -361,11 +362,175 @@
       method.className = 'method';
       method.textContent = def.method;
       meta.append(h3, p, goal, method);
-      card.append(cv, meta);
+      const badge = document.createElement('span');
+      card.append(cv, meta, badge);
       card.addEventListener('click', () => play(def));
       list.append(card);
-      previews.push({ def, cv, ctx: cv.getContext('2d'), inst: def.create(), w: 0, h: 0, off: i * 1.9, t: 0 });
+      previews.push({ def, cv, ctx: cv.getContext('2d'), inst: def.create(), w: 0, h: 0, off: i * 1.9, t: 0, card, badge });
     });
+    renderAccess();
+  }
+
+  function renderAccess() {
+    const lic = License.get();
+    const pro = License.isPro();
+    previews.forEach(({ def, card, badge }) => {
+      const open = License.canPlay(def.id);
+      const free = License.isFree(def.id);
+      card.classList.toggle('locked', !open);
+      badge.className = open ? (free && !lic ? 'free' : '') : 'lock';
+      badge.textContent = open ? (free && !lic ? 'Pulsuz' : '') : '🔒 Müraciətlə açılır';
+      badge.hidden = !badge.textContent;
+      card.setAttribute('aria-label', open ? `${def.title} — oyunu başlat` : `${def.title} — kilidlidir, açmaq üçün müraciət edin`);
+    });
+    const bar = $('accessBar');
+    bar.classList.toggle('on', !!lic);
+    $('accessText').innerHTML = '';
+    const strong = document.createElement('strong');
+    if (lic) {
+      strong.textContent = `${License.TIER_NAMES[lic.tier]} paketi aktivdir`;
+      $('accessText').append(strong, ` · ${lic.exp} tarixinədək`);
+      $('openAccess').textContent = 'Paket';
+      $('openAccess').classList.remove('primary');
+    } else {
+      strong.textContent = '2 oyun pulsuzdur.';
+      $('accessText').append(strong, ' Qalan 15 oyun və mütəxəssis bölməsi müraciətdən sonra açılır.');
+      $('openAccess').textContent = 'Bütün oyunları aç';
+      $('openAccess').classList.add('primary');
+    }
+    $('openProBtn').classList.toggle('hidden', !pro);
+    $('rirBtn').classList.toggle('hidden', !(settings.proRir && pro));
+    const box = $('licBox');
+    box.classList.toggle('hidden', !lic);
+    if (lic) $('licInfo').textContent = `${lic.name} · ${License.TIER_NAMES[lic.tier]} paketi · ${lic.exp} tarixinədək aktivdir.`;
+    $('codeForm').classList.toggle('hidden', !!lic);
+    $('reqForm').classList.toggle('hidden', !!lic);
+    if (!pro && !screens.pro.classList.contains('hidden')) show('menu');
+  }
+
+  function openAccess() {
+    $('codeMsg').textContent = '';
+    $('reqMsg').textContent = '';
+    show('access');
+  }
+
+  const msg = (id, text, kind = '') => {
+    const el = $(id);
+    el.textContent = text;
+    el.className = `form-msg ${kind}`;
+  };
+  const REASONS = {
+    invalid: 'Kod düzgün deyil. Göndərilən kodu tam köçürün.',
+    expired: 'Bu kodun müddəti bitib. Yeniləmək üçün müraciət edin.',
+    network: 'İnternet bağlantısı yoxdur. Bağlantını yoxlayıb yenidən cəhd edin.',
+    empty: 'Kodu daxil edin.',
+  };
+
+  async function activateCode(code) {
+    msg('codeMsg', 'Yoxlanılır…');
+    const res = await License.activate(code);
+    if (res.ok) {
+      msg('codeMsg', '', 'ok');
+      $('codeInput').value = '';
+      return true;
+    }
+    msg('codeMsg', REASONS[res.reason] || 'Kod yoxlanıla bilmədi. Bir az sonra yenidən cəhd edin.', 'err');
+    return false;
+  }
+
+  function bindAccess() {
+    License.onChange(renderAccess);
+    $('openAccess').addEventListener('click', openAccess);
+    $('closeAccess').addEventListener('click', () => show('menu'));
+    $('openProBtn').addEventListener('click', () => { Report.abc.render($('abcBody'), settings.child); show('pro'); });
+    $('licLogout').addEventListener('click', () => {
+      if (confirm('Paket bu cihazdan silinsin? Yenidən açmaq üçün kod lazım olacaq.')) License.logout();
+    });
+    $('codeForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      await activateCode($('codeInput').value);
+    });
+    $('reqForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      msg('reqMsg', 'Göndərilir…');
+      let res;
+      try {
+        res = await License.request({
+          name: $('reqName').value, phone: $('reqPhone').value, tier: $('reqTier').value,
+          note: $('reqNote').value, website: $('reqWebsite').value,
+        });
+      } catch { res = { ok: false, reason: 'network' }; }
+      btn.disabled = false;
+      if (res.ok) {
+        msg('reqMsg', 'Müraciətiniz qəbul olundu. Tezliklə WhatsApp və ya zəng ilə əlaqə saxlayacağıq.', 'ok');
+        e.target.reset();
+      } else if (res.reason === 'fields') {
+        msg('reqMsg', 'Adınızı və düzgün telefon nömrəsini yazın.', 'err');
+      } else {
+        msg('reqMsg', 'Müraciət göndərilmədi. İnterneti yoxlayıb bir az sonra yenidən cəhd edin.', 'err');
+      }
+    });
+
+    let pin = '';
+    $('pinForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      msg('pinMsg', 'Yoxlanılır…');
+      let res;
+      try { res = await License.issue({ pin: $('adminPin').value, check: true }); } catch { res = { reason: 'network' }; }
+      if (res.ok) {
+        pin = $('adminPin').value;
+        $('adminPin').value = '';
+        msg('pinMsg', '');
+        $('pinForm').classList.add('hidden');
+        $('issueForm').classList.remove('hidden');
+      } else {
+        msg('pinMsg', res.reason === 'pin' ? 'PIN səhvdir.' : 'Server cavab vermədi. Bir az sonra yenidən cəhd edin.', 'err');
+      }
+    });
+    $('issueForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      msg('issMsg', 'Yaradılır…');
+      let res;
+      try {
+        res = await License.issue({ pin, name: $('issName').value, phone: $('issPhone').value, tier: $('issTier').value, months: Number($('issMonths').value) });
+      } catch { res = { reason: 'network' }; }
+      if (!res.ok) {
+        msg('issMsg', res.reason === 'fields' ? 'Adı yazın.' : 'Kod yaradılmadı. Yenidən cəhd edin.', 'err');
+        return;
+      }
+      msg('issMsg', '');
+      const link = `${location.origin}/#kod=${res.code}`;
+      const name = $('issName').value.trim();
+      $('issInfo').textContent = `${name} · ${License.TIER_NAMES[res.tier]} · ${res.exp} tarixinədək`;
+      $('issLink').value = link;
+      const text = `Salam, ${name}! Sehrli Döşəmə — ${License.TIER_NAMES[res.tier]} paketiniz hazırdır (${res.exp} tarixinədək). Bu linki həmin cihazda açın, oyunlar avtomatik açılacaq:\n${link}`;
+      const digits = $('issPhone').value.replace(/\D/g, '');
+      const wa = digits.length === 10 && digits[0] === '0' ? `994${digits.slice(1)}` : digits.length === 9 ? `994${digits}` : digits;
+      $('issWa').href = `https://wa.me/${wa}?text=${encodeURIComponent(text)}`;
+      $('issResult').classList.remove('hidden');
+    });
+    $('issCopy').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText($('issLink').value); $('issCopy').textContent = 'Kopyalandı'; }
+      catch { $('issLink').select(); }
+      setTimeout(() => { $('issCopy').textContent = 'Linki kopyala'; }, 1600);
+    });
+    $('closeAdmin').addEventListener('click', () => {
+      pin = '';
+      $('pinForm').classList.remove('hidden');
+      $('issueForm').classList.add('hidden');
+      $('issResult').classList.add('hidden');
+      show('menu');
+    });
+  }
+
+  async function handleDeepLink() {
+    const m = location.hash.match(/^#kod=([\w.-]+)$/);
+    if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    openAccess();
+    if (await activateCode(m[1])) show('menu');
   }
 
   function sizePreview(p) {
@@ -554,12 +719,11 @@
       $('proChild').value = settings.child;
     };
     const renderAbc = () => Report.abc.render($('abcBody'), settings.child);
-    const openPro = () => { renderAbc(); show('pro'); };
-    $('proChild').addEventListener('input', e => { setChild(e.target.value); renderAbc(); });
+        $('proChild').addEventListener('input', e => { setChild(e.target.value); renderAbc(); });
     $('proFct').addEventListener('change', e => { settings.proFct = e.target.checked; save(); });
     $('proRir').addEventListener('change', e => {
       settings.proRir = e.target.checked;
-      $('rirBtn').classList.toggle('hidden', !settings.proRir);
+      $('rirBtn').classList.toggle('hidden', !(settings.proRir && License.isPro()));
       save();
     });
     $('breakSec').addEventListener('change', e => { settings.breakSec = Number(e.target.value) || 60; save(); });
@@ -619,7 +783,7 @@
       taps++;
       clearTimeout(tapTimer);
       tapTimer = setTimeout(() => { taps = 0; }, 1500);
-      if (taps >= 5) { taps = 0; openPro(); }
+      if (taps >= 5) { taps = 0; show('admin'); }
     });
 
     const pokeAt = e => {
@@ -631,7 +795,7 @@
     stage.addEventListener('pointermove', pokeAt);
 
     window.addEventListener('keydown', e => {
-      if ((e.key === 'y' || e.key === 'Y') && settings.proRir) { startRedirect(); return; }
+      if ((e.key === 'y' || e.key === 'Y') && settings.proRir && License.isPro()) { startRedirect(); return; }
       if (e.key !== 'Escape') return;
       if (['play', 'choose', 'done', 'break', 'redirect'].includes(mode)) toMenu();
       else if (mode === 'calibrate') { mode = 'menu'; show('settings'); }
@@ -808,6 +972,9 @@
 
   buildMenu();
   bindUi();
+  bindAccess();
+  handleDeepLink();
+  License.refresh();
   bindCalibration();
   applySettings();
   resize();

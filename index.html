@@ -42,6 +42,12 @@
     <button id="fullscreen" class="btn" type="button">Tam ekran</button>
   </div>
 
+  <div id="accessBar" class="access-bar">
+    <p id="accessText" class="access-text"></p>
+    <button id="openAccess" class="btn primary" type="button">Bütün oyunları aç</button>
+    <button id="openProBtn" class="btn hidden" type="button">Mütəxəssis rejimi</button>
+  </div>
+
   <div class="tools-bar">
     <button id="openChoose" class="btn" type="button">Uşaq seçsin</button>
     <button id="openReport" class="btn" type="button">Seans hesabatı</button>
@@ -148,7 +154,7 @@
 <section id="pro" class="screen overlay hidden" aria-labelledby="proTitle">
   <div class="panel wide">
     <h2 id="proTitle">Mütəxəssis rejimi</h2>
-    <p class="note">Bu bölmə yalnız loqoya 5 dəfə toxunanda açılır. Valideyn menyusunda görünmür.</p>
+    <p class="note">Bu bölmə Mütəxəssis və Mərkəz paketində açıqdır.</p>
     <button id="openProGuide" class="btn primary" type="button">Mütəxəssis təlimatı: nə etməli, necə qiymətləndirməli</button>
     <label class="field">
       <span>Uşağın adı</span>
@@ -502,6 +508,115 @@
   </div>
 </section>
 
+<section id="access" class="screen overlay hidden" aria-labelledby="accessTitle">
+  <div class="panel">
+    <h2 id="accessTitle">Bütün oyunlar</h2>
+    <p class="note">Balıq gölü və Rəngi tap hamı üçün pulsuzdur. Qalan 15 oyun, dərs rejimi və mütəxəssis bölməsi müraciətdən sonra açılır. Qiymət və şərtləri sizinlə əlaqə saxlayanda bildiririk.</p>
+
+    <div id="licBox" class="lic-box hidden">
+      <p id="licInfo"></p>
+      <button id="licLogout" class="btn danger" type="button">Bu cihazdan çıx</button>
+    </div>
+
+    <form id="codeForm" class="stack" autocomplete="off">
+      <h3>Kodunuz var?</h3>
+      <label class="field">
+        <span>Aktivləşdirmə kodu</span>
+        <input id="codeInput" type="text" spellcheck="false" placeholder="Göndərilən kodu bura yapışdırın" required>
+      </label>
+      <button class="btn primary" type="submit">Aktivləşdir</button>
+      <p id="codeMsg" class="form-msg" role="status"></p>
+    </form>
+
+    <form id="reqForm" class="stack" autocomplete="on">
+      <h3>Müraciət edin</h3>
+      <label class="field">
+        <span>Ad, soyad</span>
+        <input id="reqName" name="name" type="text" maxlength="60" autocomplete="name" required>
+      </label>
+      <label class="field">
+        <span>Telefon (WhatsApp)</span>
+        <input id="reqPhone" name="phone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="050 000 00 00" required>
+      </label>
+      <label class="field">
+        <span>Paket</span>
+        <select id="reqTier" name="tier">
+          <option value="valideyn">Valideyn — evdə bir uşaq üçün bütün oyunlar</option>
+          <option value="mutexessis">Mütəxəssis — oyunlar, dərs rejimi, FCT, ABC qeydləri</option>
+          <option value="merkez">Mərkəz — reabilitasiya mərkəzi və bir neçə mütəxəssis</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Qeyd (istəyə bağlı)</span>
+        <input id="reqNote" name="note" type="text" maxlength="300">
+      </label>
+      <input class="hp" id="reqWebsite" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn primary" type="submit">Müraciəti göndər</button>
+      <p id="reqMsg" class="form-msg" role="status"></p>
+    </form>
+
+    <div class="row">
+      <button id="closeAccess" class="btn" type="button">Bağla</button>
+    </div>
+  </div>
+</section>
+
+<section id="admin" class="screen overlay hidden" aria-labelledby="adminTitle">
+  <div class="panel">
+    <h2 id="adminTitle">Admin: kod yarat</h2>
+    <form id="pinForm" class="stack" autocomplete="off">
+      <label class="field">
+        <span>PIN</span>
+        <input id="adminPin" type="password" inputmode="numeric" autocomplete="off" required>
+      </label>
+      <button class="btn primary" type="submit">Daxil ol</button>
+      <p id="pinMsg" class="form-msg" role="status"></p>
+    </form>
+
+    <form id="issueForm" class="stack hidden" autocomplete="off">
+      <label class="field">
+        <span>Ad, soyad</span>
+        <input id="issName" type="text" maxlength="60" required>
+      </label>
+      <label class="field">
+        <span>Telefon</span>
+        <input id="issPhone" type="tel" maxlength="20" inputmode="tel" placeholder="050 000 00 00">
+      </label>
+      <label class="field">
+        <span>Paket</span>
+        <select id="issTier">
+          <option value="valideyn">Valideyn</option>
+          <option value="mutexessis">Mütəxəssis</option>
+          <option value="merkez">Mərkəz</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Müddət</span>
+        <select id="issMonths">
+          <option value="1">1 ay</option>
+          <option value="6">6 ay</option>
+          <option value="12">12 ay</option>
+        </select>
+      </label>
+      <button class="btn primary" type="submit">Kod yarat</button>
+      <p id="issMsg" class="form-msg" role="status"></p>
+    </form>
+
+    <div id="issResult" class="lic-box hidden">
+      <p id="issInfo"></p>
+      <textarea id="issLink" rows="3" readonly></textarea>
+      <div class="row">
+        <button id="issCopy" class="btn" type="button">Linki kopyala</button>
+        <a id="issWa" class="btn primary" target="_blank" rel="noopener">WhatsApp ilə göndər</a>
+      </div>
+    </div>
+
+    <div class="row">
+      <button id="closeAdmin" class="btn" type="button">Bağla</button>
+    </div>
+  </div>
+</section>
+
 <section id="calibrate" class="screen hidden" aria-labelledby="calTitle">
   <div class="cal-panel">
     <h2 id="calTitle">Kalibrləmə</h2>
@@ -525,6 +640,7 @@
 <script src="sound.js"></script>
 <script src="games.js"></script>
 <script src="report.js"></script>
+<script src="license.js"></script>
 <script src="app.js"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
