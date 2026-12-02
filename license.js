@@ -35,7 +35,8 @@ const License = (() => {
   }
 
   async function activate(code) {
-    const clean = String(code || '').trim();
+    const raw = String(code || '').trim();
+    const clean = (raw.match(/kod=([^\s&#]+)/) || [, raw])[1].replace(/\s+/g, '');
     if (!clean) return { ok: false, reason: 'empty' };
     let res;
     try { res = await post('/api/verify', { code: clean }); } catch { return { ok: false, reason: 'network' }; }
