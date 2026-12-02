@@ -482,12 +482,28 @@ const Games = (() => {
     }
     ctx.globalAlpha = 1;
   }
+  // Shrinks the font when a line would run off a narrow (portrait) screen.
+  function fitFont(ctx, text, x, size, weight, align) {
+    const m = ctx.getTransform();
+    const k = m.a || 1;
+    const viewW = ctx.canvas.width / k;
+    x = (m.a * x + m.e) / k;
+    const room = (align === 'center' ? 2 * Math.min(x, viewW - x) : align === 'left' ? viewW - x : x) * 0.94;
+    ctx.font = `${weight} ${Math.round(size)}px system-ui, sans-serif`;
+    const tw = ctx.measureText(text).width;
+    if (room > 0 && tw > room) {
+      size *= room / tw;
+      ctx.font = `${weight} ${Math.round(size)}px system-ui, sans-serif`;
+    }
+    return size;
+  }
+
   function label(ctx, text, x, y, size, color, alpha = 1) {
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `800 ${Math.round(size)}px system-ui, sans-serif`;
+    size = fitFont(ctx, text, x, size, 800, 'center');
     ctx.lineJoin = 'round';
     ctx.lineWidth = size * 0.16;
     ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
@@ -704,19 +720,28 @@ const Games = (() => {
         }
         drawBits(ctx, bits, S * 0.008);
 
-        const tx = w / 2;
         const ty = h * 0.1;
+        const text = `${target.name} tap`;
+        let fs = S * 0.06;
+        ctx.font = `800 ${Math.round(fs)}px system-ui, sans-serif`;
+        let tw = ctx.measureText(text).width;
+        const room = w * 0.9;
+        const need = tw + fs * 1.64;
+        if (need > room) { fs *= room / need; tw *= room / need; }
+        const ir = fs * 0.62;
+        const gap = fs * 0.4;
+        const left = w / 2 - (tw + ir * 2 + gap) / 2;
         if (kind === 'color') {
           ctx.fillStyle = target.c;
           ctx.beginPath();
-          ctx.arc(tx - S * 0.25, ty, S * 0.04, 0, TAU);
+          ctx.arc(left + ir, ty, ir, 0, TAU);
           ctx.fill();
         } else {
           ctx.fillStyle = '#e2e8f0';
-          shape(ctx, target.id, tx - S * 0.25, ty, S * 0.04);
+          shape(ctx, target.id, left + ir, ty, ir);
           ctx.fill();
         }
-        label(ctx, `${target.name} tap`, tx + S * 0.05, ty, S * 0.06, '#fff');
+        label(ctx, text, left + ir * 2 + gap + tw / 2, ty, fs, '#fff');
         if (party > 0) label(ctx, 'Əla!', w / 2, h * 0.5, S * 0.16, '#fde047', Math.min(1, party));
       },
       hud: () => `Tapılan: ${total}`,
@@ -929,7 +954,9 @@ const Games = (() => {
       ball.vx = 0;
       ball.vy = 0;
     }
-    const goalH = () => h * 0.36;
+    // On a portrait phone the pitch turns: goals go to the top and bottom.
+    const vert = () => h > w;
+    const goalH = () => (vert() ? w : h) * 0.36;
     const goalD = () => S * 0.06;
 
     return {
@@ -961,10 +988,13 @@ const Games = (() => {
         const fr = Math.pow(0.45, dt);
         ball.vx *= fr;
         ball.vy *= fr;
-        ball.rot += (ball.vx / R) * dt;
-        const top = (h - goalH()) / 2;
-        const inMouth = ball.y > top && ball.y < top + goalH();
-        if (inMouth && (ball.x < goalD() || ball.x > w - goalD())) {
+        ball.rot += ((ball.vx + ball.vy) / R) * dt;
+        const along = vert() ? ball.x : ball.y;
+        const across = vert() ? ball.y : ball.x;
+        const span = vert() ? h : w;
+        const top = ((vert() ? w : h) - goalH()) / 2;
+        const inMouth = along > top && along < top + goalH();
+        if (inMouth && (across < goalD() || across > span - goalD())) {
           score++;
           party = 2.2;
           Sound.success();
@@ -981,23 +1011,29 @@ const Games = (() => {
         bg(ctx, w, h, '#15803d');
         ctx.save();
         if (overlay) ctx.globalAlpha = 0.5;
-        const stripe = w / 10;
+        const v = vert();
+        const stripe = (v ? h : w) / 10;
         ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-        for (let i = 0; i < 10; i += 2) ctx.fillRect(i * stripe, 0, stripe, h);
+        for (let i = 0; i < 10; i += 2) {
+          if (v) ctx.fillRect(0, i * stripe, w, stripe); else ctx.fillRect(i * stripe, 0, stripe, h);
+        }
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
         ctx.lineWidth = Math.max(2, S * 0.006);
         ctx.strokeRect(S * 0.02, S * 0.02, w - S * 0.04, h - S * 0.04);
-        ctx.beginPath(); ctx.moveTo(w / 2, S * 0.02); ctx.lineTo(w / 2, h - S * 0.02); ctx.stroke();
+        ctx.beginPath();
+        if (v) { ctx.moveTo(S * 0.02, h / 2); ctx.lineTo(w - S * 0.02, h / 2); } else { ctx.moveTo(w / 2, S * 0.02); ctx.lineTo(w / 2, h - S * 0.02); }
+        ctx.stroke();
         ctx.beginPath(); ctx.arc(w / 2, h / 2, S * 0.14, 0, TAU); ctx.stroke();
         ctx.restore();
-        const top = (h - goalH()) / 2;
+        const top = ((v ? w : h) - goalH()) / 2;
+        const goals = v
+          ? [[top, 0, goalH(), goalD()], [top, h - goalD(), goalH(), goalD()]]
+          : [[0, top, goalD(), goalH()], [w - goalD(), top, goalD(), goalH()]];
         ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
-        ctx.fillRect(0, top, goalD(), goalH());
-        ctx.fillRect(w - goalD(), top, goalD(), goalH());
+        goals.forEach(g => ctx.fillRect(...g));
         ctx.strokeStyle = '#fff';
         ctx.lineWidth = Math.max(3, S * 0.01);
-        ctx.strokeRect(0, top, goalD(), goalH());
-        ctx.strokeRect(w - goalD(), top, goalD(), goalH());
+        goals.forEach(g => ctx.strokeRect(...g));
 
         const R = S * 0.055;
         ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
@@ -1130,7 +1166,7 @@ const Games = (() => {
   }
   function textLine(ctx, text, x, y, size, color, weight = 700, align = 'center') {
     ctx.save();
-    ctx.font = `${weight} ${Math.round(size)}px system-ui, sans-serif`;
+    fitFont(ctx, text, x, size, weight, align);
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
     ctx.fillStyle = color;
