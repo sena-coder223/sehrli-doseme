@@ -1,4 +1,4 @@
-const { TIERS, siteOf, clean, telegram, whatsapp, body, send } = require('./_lib');
+const { TIERS, siteOf, clean, telegram, body, send } = require('./_lib');
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return send(res, 405, { ok: false });
@@ -21,7 +21,10 @@ module.exports = async (req, res) => {
     'Kod yaratmaq üçün (PIN istəyəcək):',
     `${siteOf(req)}/#admin=${Buffer.from(JSON.stringify({ n: name, p: phone, t: tierKey })).toString('base64url')}`,
   ].filter(Boolean).join('\n');
-  const sent = await Promise.allSettled([telegram(text), whatsapp(text)]);
-  if (sent.some(r => r.status === 'fulfilled')) return send(res, 200, { ok: true });
-  return send(res, 502, { ok: false, reason: 'notify' });
+  try {
+    await telegram(text);
+    return send(res, 200, { ok: true });
+  } catch {
+    return send(res, 502, { ok: false, reason: 'notify' });
+  }
 };

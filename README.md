@@ -105,10 +105,10 @@ Mütəxəssis rejimindən Ayarlara da keçmək olar.
 
 - Pulsuz: **Balıq gölü** və **Rəngi tap**. Qalan oyunlar menyuda görünür, amma kilidlidir.
 - **Valideyn** paketi bütün oyunları açır. **Mütəxəssis** və **Mərkəz** paketi bunlara əlavə dərs rejimini, FCT, RIR və ABC qeydlərini açır.
-- Müraciət forması Telegram və WhatsApp (CallMeBot) bildirişi göndərir (`/api/request`), mesajda saytın ünvanı və hazır kod yaratma linki olur. Göndərişdən sonra müraciət edənə "WhatsApp-da da yazın" düyməsi çıxır.
+- Müraciət forması Telegram bildirişi göndərir (`/api/request`), mesajda saytın ünvanı və hazır kod yaratma linki olur. Göndərişdən sonra müraciət edənə "WhatsApp-da da yazın" düyməsi çıxır (wa.me, 0552107111).
 - Admin paneli loqoya 5 dəfə toxunanda açılır. PIN ilə daxil olub ad, telefon, paket və müddət (1, 6, 12 ay) seçilir, imzalı kod və `#kod=` linki yaranır, WhatsApp ilə göndərilir. Link açılanda paket həmin cihazda avtomatik aktivləşir.
 - Kod HMAC ilə imzalanır, serverdə yoxlanılır (`/api/verify`). İnternetsiz cihaz son yoxlamadan sonra 14 gün işləyir.
-- Vercel mühit dəyişənləri: `LICENSE_SECRET` (ən azı 24 simvol), `ADMIN_PIN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `WHATSAPP_PHONE`, `CALLMEBOT_APIKEY`.
+- Vercel mühit dəyişənləri: `LICENSE_SECRET` (ən azı 24 simvol), `ADMIN_PIN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
 
 ## Texniki qeydlər
 
