@@ -188,7 +188,20 @@ h2 { margin: 0 0 14px; font-size: 22px; }
   border-radius: 999px;
   background: rgba(56, 189, 248, 0.14);
   color: #7dd3fc;
+  margin: 6px 6px 0 0;
 }
+
+.game-card .method {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(167, 139, 250, 0.14);
+  color: #c4b5fd;
+}
+.panel .hint { display: block; margin: -4px 0 10px 30px; color: var(--muted); font-size: 13px; }
 
 .footer { margin-top: auto; padding-top: 8px; text-align: center; }
 .footer a { color: var(--muted); text-decoration: none; font-size: 14px; }

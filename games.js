@@ -6,6 +6,7 @@ const Games = (() => {
   // In mirror mode the camera image sits under the game, so backgrounds
   // are painted translucent to keep the child visible.
   let overlay = false;
+  let calm = false;
   function bg(ctx, w, h, fill) {
     ctx.save();
     if (overlay) ctx.globalAlpha = 0.35;
@@ -456,6 +457,7 @@ const Games = (() => {
   }
 
   function burstInto(arr, x, y, color, S, n = 18) {
+    if (calm) n = Math.ceil(n / 3);
     for (let i = 0; i < n; i++) {
       const a = rand(0, TAU);
       const sp = S * rand(0.12, 0.45);
@@ -573,7 +575,9 @@ const Games = (() => {
     ];
     const TINTS = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#f97316', '#a855f7', '#ec4899'];
     const PER_ROUND = 3;
-    let w = 1, h = 1, S = 1, t = 0, found = 0, total = 0, party = 0;
+    // Prompting with time delay: if no correct answer comes, the targets start to pulse.
+    const PROMPT_AFTER = 5;
+    let w = 1, h = 1, S = 1, t = 0, found = 0, total = 0, party = 0, idle = 0;
     let target = null;
     let items = [];
     const bits = [];
@@ -603,6 +607,7 @@ const Games = (() => {
       while (target && next === target && pool.length > 1) next = pick(pool);
       target = next;
       found = 0;
+      idle = 0;
       items = [];
       const n = 9;
       const minD = S * 0.19;
@@ -633,6 +638,7 @@ const Games = (() => {
           if (party <= 0) setup();
           return;
         }
+        idle += dt;
         for (const o of items) {
           if (o.done) continue;
           o.wob = Math.max(0, o.wob - dt * 1.5);
@@ -641,6 +647,7 @@ const Games = (() => {
             o.done = true;
             found++;
             total++;
+            idle = 0;
             burstInto(bits, o.x, o.y, o.color, S);
             Sound.chime(found + 1);
             if (found === PER_ROUND) { party = 2.4; Sound.success(); }
@@ -671,6 +678,17 @@ const Games = (() => {
           ctx.lineWidth = Math.max(1.5, S * 0.004);
           shape(ctx, o.shape, o.x + dx, y, r);
           ctx.stroke();
+          if (o.good && idle > PROMPT_AFTER && party <= 0) {
+            const p = (Math.sin(t * 4) + 1) / 2;
+            ctx.save();
+            ctx.globalAlpha = 0.35 + p * 0.5;
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = S * 0.008;
+            ctx.beginPath();
+            ctx.arc(o.x, y, r * (1.35 + p * 0.25), 0, TAU);
+            ctx.stroke();
+            ctx.restore();
+          }
         }
         drawBits(ctx, bits, S * 0.008);
 
@@ -1013,53 +1031,64 @@ const Games = (() => {
       id: 'pond', title: 'Balıq gölü', create: pond,
       desc: 'Uşaq yaxınlaşanda balıqlar qaçır, suda dalğalar yaranır. Sakit, sensor oyun.',
       goal: 'Səbəb–nəticə, sakitləşmə',
+      method: 'Sensor inteqrasiya',
     },
     {
       id: 'balloons', title: 'Rəngli şarlar', create: balloons,
       desc: 'Şarlar yuxarı qalxır. Toxunanda partlayır və rəngin adı ekranda görünür.',
       goal: 'Rənglər, göz–əl koordinasiyası',
+      method: 'Hərəkət və məşq',
     },
     {
       id: 'stars', title: 'Ulduz say', create: stars,
       desc: 'Hər səviyyədə 1-dən 10-a qədər ulduz. Hamısını yığanda say və sözü göstərilir.',
       goal: 'Saymaq, növbəli hərəkət',
+      method: 'Vizual dəstək · Möhkəmləndirmə',
     },
     {
       id: 'trails', title: 'Rəngli izlər', create: trails,
       desc: 'Hər hərəkət yumşaq rəngli iz buraxır və yavaş-yavaş sönür. Qayda yoxdur.',
       goal: 'Bədən hissi, sərbəst hərəkət',
+      method: 'Sensor inteqrasiya',
     },
     {
       id: 'bubbles', title: 'Sabun köpükləri', create: bubbles,
       desc: 'Köpüklər yavaş-yavaş qalxır. Toxunanda partlayıb yumşaq səs çıxarır.',
       goal: 'Vizual izləmə, sakitləşmə',
+      method: 'Sensor inteqrasiya',
     },
     {
       id: 'colors', title: 'Rəngi tap', create: () => hunt('color'),
       desc: 'Yuxarıda bir rəng yazılır. Yalnız o rəngdəki dairələr partlayır.',
       goal: 'Rəngləri tanımaq, diqqət',
+      method: 'DTT · İpucu və gecikmə',
     },
     {
       id: 'shapes', title: 'Fiqurlar', create: () => hunt('shape'),
       desc: 'Dairə, kvadrat, üçbucaq, ulduz, ürək. Adı çəkilən fiquru tapmaq lazımdır.',
       goal: 'Formaları tanımaq, təlimata əməl',
+      method: 'DTT · İpucu və gecikmə',
     },
     {
       id: 'music', title: 'Musiqi pilləsi', create: music,
       desc: 'Səkkiz rəngli pillə. Hər birinə toxunanda öz notu səslənir.',
       goal: 'Eşitmə, səbəb–nəticə',
+      method: 'Musiqi ilə müdaxilə',
     },
     {
       id: 'reveal', title: 'Gizli şəkil', create: reveal,
       desc: 'Boz örtüyün altında şəkil gizlənib. Hərəkət etdikcə örtük silinir.',
       goal: 'Diqqət, iri motorika',
+      method: 'Hərəkət · Möhkəmləndirmə',
     },
     {
       id: 'football', title: 'Futbol', create: football,
       desc: 'Topu vur və iki qapıdan birinə sal. Hər qol bayramla qeyd olunur.',
       goal: 'İri motorika, istiqamət',
+      method: 'Hərəkət və məşq',
     },
   ];
   list.setOverlay = v => { overlay = !!v; };
+  list.setCalm = v => { calm = !!v; };
   return list;
 })();

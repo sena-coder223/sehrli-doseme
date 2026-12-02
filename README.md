@@ -15,6 +15,23 @@ Proyektor və veb-kamera ilə döşəməni və ya divarı interaktiv oyun sahəs
 - **Gizli şəkil** — hərəkətlə örtük silinir, altındakı şəkil açılır.
 - **Futbol** — topu vurub qapılardan birinə salmaq.
 
+## Terapevtik əsas
+
+Oyunlar özləri təsdiqlənmiş terapiya protokolu deyil. Onlar beynəlxalq dəlil bazasında olan praktikaların prinsipləri ilə qurulub və mütəxəssisin apardığı seansda alət kimi istifadə üçündür. Əsas mənbə NCAEP-in 2020 icmalıdır (Steinbrenner və b., UNC): 972 tədqiqat əsasında autizmli uşaqlar üçün 28 sübuta əsaslanan praktika.
+
+| Oyun | Praktika (NCAEP 2020) | Oyunda necə tətbiq olunur |
+|---|---|---|
+| Balıq gölü, Rəngli izlər, Sabun köpükləri | Sensory Integration® | Bütün bədənlə sensor-motor oyun, səbəb–nəticə əlaqəsi |
+| Rəngli şarlar, Futbol | Exercise and Movement | İri motorika, göz–əl və göz–ayaq koordinasiyası |
+| Ulduz say | Visual Supports, Reinforcement | Rəqəm və söz vizual göstərilir, hər səviyyədən sonra mükafat |
+| Rəngi tap, Fiqurlar | Discrete Trial Training, Prompting, Time Delay | Qısa təlimat → cavab → mükafat. 5 saniyə düzgün cavab olmasa, düzgün obyektlər parıldayır (ipucu). Səhv cavab cəzalandırılmır |
+| Musiqi pilləsi | Music-Mediated Intervention | Hərəkətlə not çalmaq, səs–hərəkət əlaqəsi |
+| Gizli şəkil | Exercise and Movement, Reinforcement | Davamlı hərəkət, açılan şəkil mükafat rolunu oynayır |
+
+**Sakit rejim** səs həcmini və vizual effektləri azaldır. Sensor həssaslığı olan uşaqlar üçün stimulun dozasını tənzimləmək sensor inteqrasiya yanaşmasının əsas prinsiplərindəndir.
+
+Qeyd: NCAEP-dəki Sensory Integration® dəlili təlim keçmiş erqoterapevtin apardığı Ayres metoduna aiddir. Oyun bu metodu əvəz etmir, yalnız onun daxilində istifadə oluna bilər.
+
 ## Rejimlər
 
 - **Proyektor** — oyun döşəməyə və ya divara salınır, arxa kamera hərəkəti izləyir, kalibrləmə tələb olunur.

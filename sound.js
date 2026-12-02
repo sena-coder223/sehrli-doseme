@@ -4,6 +4,7 @@ const Sound = (() => {
   let enabled = true;
   let silent = false;
   let lastAt = 0;
+  let level = 0.45;
   const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
 
   function ensure() {
@@ -13,7 +14,7 @@ const Sound = (() => {
       if (!AC) return null;
       ctx = new AC();
       master = ctx.createGain();
-      master.gain.value = 0.45;
+      master.gain.value = level;
       master.connect(ctx.destination);
     }
     if (ctx.state === 'suspended') ctx.resume();
@@ -69,6 +70,7 @@ const Sound = (() => {
     unlock: ensure,
     setEnabled(v) { enabled = !!v; },
     setSilent(v) { silent = !!v; },
+    setCalm(v) { level = v ? 0.18 : 0.45; if (master) master.gain.value = level; },
     isEnabled: () => enabled,
     pop() {
       if (!allow(70)) return;

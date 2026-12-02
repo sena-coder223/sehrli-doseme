@@ -9,7 +9,7 @@
   const hudText = $('hudText');
 
   const settings = Object.assign(
-    { sensitivity: 0.5, sound: true, debug: false, deviceId: '', corners: null, mirror: false, view: 'projector' },
+    { sensitivity: 0.5, sound: true, debug: false, deviceId: '', corners: null, mirror: false, view: 'projector', calm: false },
     load()
   );
 
@@ -61,6 +61,9 @@
     renderMode();
     applyCorners();
     Sound.setEnabled(settings.sound);
+    Sound.setCalm(settings.calm);
+    Games.setCalm(settings.calm);
+    $('calmOn').checked = settings.calm;
     $('sensitivity').value = Math.round(settings.sensitivity * 100);
     $('sensOut').textContent = Math.round(settings.sensitivity * 100);
     $('soundOn').checked = settings.sound;
@@ -182,7 +185,10 @@
       const goal = document.createElement('span');
       goal.className = 'goal';
       goal.textContent = def.goal;
-      meta.append(h3, p, goal);
+      const method = document.createElement('span');
+      method.className = 'method';
+      method.textContent = def.method;
+      meta.append(h3, p, goal, method);
       card.append(cv, meta);
       card.addEventListener('click', () => play(def));
       list.append(card);
@@ -359,6 +365,12 @@
       save();
     });
     $('soundOn').addEventListener('change', e => { settings.sound = e.target.checked; Sound.setEnabled(settings.sound); save(); });
+    $('calmOn').addEventListener('change', e => {
+      settings.calm = e.target.checked;
+      Sound.setCalm(settings.calm);
+      Games.setCalm(settings.calm);
+      save();
+    });
     $('debugOn').addEventListener('change', e => { settings.debug = e.target.checked; save(); });
     $('camSelect').addEventListener('change', async e => {
       settings.deviceId = e.target.value;
