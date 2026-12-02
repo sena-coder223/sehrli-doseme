@@ -52,7 +52,7 @@ async function telegram(text) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }),
   });
-  if (!r.ok) throw new Error(`Telegram ${r.status}`);
+  if (!r.ok) throw new Error(`Telegram ${r.status}: ${(await r.text()).slice(0, 200)}`);
 }
 
 function body(req) {
