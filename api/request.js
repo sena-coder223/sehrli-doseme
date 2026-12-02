@@ -7,6 +7,7 @@ module.exports = async (req, res) => {
   const name = clean(b.name, 60);
   const phone = clean(b.phone, 20);
   const note = clean(b.note, 300);
+  const tierKey = TIERS[b.tier] ? b.tier : 'valideyn';
   const tier = TIERS[b.tier] || 'Seçilməyib';
   if (!name || phone.replace(/\D/g, '').length < 7) return send(res, 400, { ok: false, reason: 'fields' });
   const text = [
@@ -16,6 +17,9 @@ module.exports = async (req, res) => {
     `Paket: ${tier}`,
     note ? `Qeyd: ${note}` : '',
     `Sayt: ${siteOf(req)}`,
+    '',
+    'Kod yaratmaq üçün (PIN istəyəcək):',
+    `${siteOf(req)}/#admin=${Buffer.from(JSON.stringify({ n: name, p: phone, t: tierKey })).toString('base64url')}`,
   ].filter(Boolean).join('\n');
   try {
     await telegram(text);

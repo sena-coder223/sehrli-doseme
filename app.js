@@ -526,6 +526,19 @@
   }
 
   async function handleDeepLink() {
+    const adm = location.hash.match(/^#admin=([\w-]+)$/);
+    if (adm) {
+      history.replaceState(null, '', location.pathname + location.search);
+      try {
+        const bin = atob(adm[1].replace(/-/g, '+').replace(/_/g, '/'));
+        const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+        $('issName').value = String(d.n || '').slice(0, 60);
+        $('issPhone').value = String(d.p || '').slice(0, 20);
+        if (['valideyn', 'mutexessis', 'merkez'].includes(d.t)) $('issTier').value = d.t;
+      } catch { /* malformed link, open empty form */ }
+      show('admin');
+      return;
+    }
     const m = location.hash.match(/^#kod=([\w.-]+)$/);
     if (!m) return;
     history.replaceState(null, '', location.pathname + location.search);
