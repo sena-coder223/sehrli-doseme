@@ -7,6 +7,8 @@ const Games = (() => {
   // are painted translucent to keep the child visible.
   let overlay = false;
   let calm = false;
+  let tracker = null;
+  const track = (kind, detail) => { if (tracker) tracker(kind, detail); };
   function bg(ctx, w, h, fill) {
     ctx.save();
     if (overlay) ctx.globalAlpha = 0.35;
@@ -192,6 +194,7 @@ const Games = (() => {
             list.splice(i, 1);
             score++;
             Sound.pop();
+            track('ok');
           } else if (b.y < -b.r * 3) list.splice(i, 1);
         }
         for (const p of bits) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += S * 0.6 * dt; p.life -= dt * 1.3; }
@@ -328,6 +331,7 @@ const Games = (() => {
             flying.push({ x: s.x, y: s.y, sx: s.x, sy: s.y, tx: to.x, ty: to.y, p: 0 });
             got++;
             Sound.chime(got - 1);
+            track('ok');
           }
         }
         for (const f of flying) {
@@ -518,6 +522,7 @@ const Games = (() => {
             list.splice(i, 1);
             score++;
             Sound.chime(Math.floor(b.x / w * 8));
+            track('ok');
           } else if (b.y < -b.r * 2) list.splice(i, 1);
         }
         for (const r of rings) { r.r += S * 0.25 * dt; r.life -= dt * 1.8; }
@@ -577,7 +582,8 @@ const Games = (() => {
     const PER_ROUND = 3;
     // Prompting with time delay: if no correct answer comes, the targets start to pulse.
     const PROMPT_AFTER = 5;
-    let w = 1, h = 1, S = 1, t = 0, found = 0, total = 0, party = 0, idle = 0;
+    let w = 1, h = 1, S = 1, t = 0, found = 0, total = 0, party = 0, idle = 0, round = 0;
+    let prompted = false;
     let target = null;
     let items = [];
     const bits = [];
@@ -608,8 +614,10 @@ const Games = (() => {
       target = next;
       found = 0;
       idle = 0;
+      prompted = false;
       items = [];
-      const n = 9;
+      // Behavioral momentum: two easy rounds (one distractor), then a harder one.
+      const n = round++ % 3 === 2 ? 9 : 4;
       const minD = S * 0.19;
       for (let i = 0, tries = 0; items.length < n && tries < 1500; tries++) {
         const x = rand(0.1, 0.9) * w;
@@ -639,6 +647,7 @@ const Games = (() => {
           return;
         }
         idle += dt;
+        if (idle > PROMPT_AFTER && !prompted) { prompted = true; track('hint'); }
         for (const o of items) {
           if (o.done) continue;
           o.wob = Math.max(0, o.wob - dt * 1.5);
@@ -648,11 +657,14 @@ const Games = (() => {
             found++;
             total++;
             idle = 0;
+            prompted = false;
+            track('ok');
             burstInto(bits, o.x, o.y, o.color, S);
             Sound.chime(found + 1);
             if (found === PER_ROUND) { party = 2.4; Sound.success(); }
           } else if (o.wob <= 0) {
             o.wob = 1;
+            track('miss');
           }
         }
       },
@@ -887,6 +899,7 @@ const Games = (() => {
             cctx.globalCompositeOperation = 'source-over';
             cctx.clearRect(0, 0, cover.width, cover.height);
             Sound.success();
+            track('ok');
             for (let i = 0; i < 40; i++) burstInto(bits, rand(0, w), rand(0, h * 0.6), pick(['#facc15', '#f472b6', '#38bdf8', '#a3e635']), S, 1);
           }
         }
@@ -955,6 +968,7 @@ const Games = (() => {
           score++;
           party = 2.2;
           Sound.success();
+          track('ok');
           for (let i = 0; i < 4; i++) burstInto(bits, ball.x, ball.y, pick(['#facc15', '#f8fafc', '#22c55e', '#38bdf8']), S, 14);
           return;
         }
@@ -1026,6 +1040,856 @@ const Games = (() => {
     };
   }
 
+  // A simple drawn child. Arm/leg angles are measured from straight down,
+  // positive values swing the limb outward. Height of the figure is s.
+  const POSES = {
+    rest: { la: 0.18, ra: 0.18, ll: 0.1, rl: 0.1, dy: 0, crouch: 0 },
+    up: { la: 2.75, ra: 2.75, ll: 0.1, rl: 0.1, dy: 0, crouch: 0 },
+    out: { la: 1.57, ra: 1.57, ll: 0.12, rl: 0.12, dy: 0, crouch: 0 },
+    waveA: { la: 0.18, ra: 2.3, ll: 0.1, rl: 0.1, dy: 0, crouch: 0 },
+    waveB: { la: 0.18, ra: 2.9, ll: 0.1, rl: 0.1, dy: 0, crouch: 0 },
+    leftUp: { la: 2.8, ra: 0.18, ll: 0.1, rl: 0.1, dy: 0, crouch: 0 },
+    squat: { la: 1.2, ra: 1.2, ll: 0.5, rl: 0.5, dy: 0.16, crouch: 1 },
+    jump: { la: 2.6, ra: 2.6, ll: 0.25, rl: 0.25, dy: -0.14, crouch: 0 },
+    hands: { la: 0.9, ra: 0.9, ll: 0.1, rl: 0.1, dy: 0, crouch: 0 },
+  };
+  function mixPose(a, b, k) {
+    const o = {};
+    for (const key in a) o[key] = a[key] + (b[key] - a[key]) * k;
+    return o;
+  }
+  function kid(ctx, x, y, s, pose, color, skin = '#f5c9a3') {
+    const p = pose || POSES.rest;
+    const by = y + p.dy * s;
+    const lw = s * 0.075;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const hipY = by - s * 0.32;
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = lw * 1.1;
+    for (const side of [-1, 1]) {
+      const a = side < 0 ? p.ll : p.rl;
+      const hx = x + side * s * 0.06;
+      const len = s * 0.32;
+      ctx.beginPath();
+      ctx.moveTo(hx, hipY);
+      if (p.crouch > 0) {
+        const kx = hx + side * len * 0.55;
+        const ky = hipY + len * 0.35;
+        ctx.lineTo(kx, ky);
+        ctx.lineTo(hx + side * len * 0.2, by);
+      } else {
+        ctx.lineTo(hx + side * Math.sin(a) * len, hipY + Math.cos(a) * len);
+      }
+      ctx.stroke();
+    }
+    const shY = by - s * 0.62;
+    ctx.strokeStyle = skin;
+    ctx.lineWidth = lw * 0.85;
+    for (const side of [-1, 1]) {
+      const a = side < 0 ? p.la : p.ra;
+      const sx = x + side * s * 0.1;
+      const len = s * 0.3;
+      ctx.beginPath();
+      ctx.moveTo(sx, shY);
+      ctx.lineTo(sx + side * Math.sin(a) * len, shY + Math.cos(a) * len);
+      ctx.stroke();
+    }
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(x - s * 0.13, shY - s * 0.03, s * 0.26, hipY - shY + s * 0.06, s * 0.08);
+    ctx.fill();
+    const hy = shY - s * 0.17;
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.arc(x, hy, s * 0.13, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#3f2a1d';
+    ctx.beginPath();
+    ctx.arc(x, hy - s * 0.03, s * 0.135, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.fill();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(x - s * 0.045, hy, s * 0.018, 0, TAU);
+    ctx.arc(x + s * 0.045, hy, s * 0.018, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = s * 0.012;
+    ctx.beginPath();
+    ctx.arc(x, hy + s * 0.03, s * 0.045, 0.2, Math.PI - 0.2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function rr(ctx, x, y, w, h, r, fill, stroke, lw = 2) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+  function textLine(ctx, text, x, y, size, color, weight = 700, align = 'center') {
+    ctx.save();
+    ctx.font = `${weight} ${Math.round(size)}px system-ui, sans-serif`;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+  function emoji(ctx, ch, x, y, size) {
+    ctx.save();
+    ctx.font = `${Math.round(size)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(ch, x, y);
+    ctx.restore();
+  }
+  // Holding a hand over a spot for a moment selects it; a single sweep does not.
+  function dwell(obj, level, dt, need) {
+    if (level > 0.45) obj.hold = Math.min(need, (obj.hold || 0) + dt);
+    else obj.hold = Math.max(0, (obj.hold || 0) - dt * 1.5);
+    return obj.hold >= need;
+  }
+  function ring(ctx, x, y, r, k, color, lw) {
+    if (k <= 0) return;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, k));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Modeling and video modeling: watch a short clip, then copy the move
+  // while the figure keeps demonstrating beside the child.
+  function mimic() {
+    const MOVES = [
+      { say: 'Əllərini yuxarı qaldır', frames: ['rest', 'up'], zones: ['UL', 'UR'] },
+      { say: 'Qollarını yana aç', frames: ['rest', 'out'], zones: ['ML', 'MR'] },
+      { say: 'Əl yellə', frames: ['waveA', 'waveB'], zones: ['UR'] },
+      { say: 'Sol əlini qaldır', frames: ['rest', 'leftUp'], zones: ['UL'] },
+      { say: 'Çömbəl və qalx', frames: ['rest', 'squat'], zones: ['C'] },
+      { say: 'Yerində tullan', frames: ['rest', 'jump'], zones: ['C', 'UL', 'UR'] },
+    ];
+    const ZONES = {
+      UL: [0.24, 0.08, 0.18, 0.27], UR: [0.58, 0.08, 0.18, 0.27],
+      ML: [0.06, 0.3, 0.2, 0.26], MR: [0.74, 0.3, 0.2, 0.26],
+      C: [0.36, 0.38, 0.28, 0.34],
+    };
+    const PRAISE = ['Bəli, elə belə!', 'Eynisini etdin!', 'Gözəl təkrarladın!', 'Lap düz!'];
+    const HINT_AFTER = 7;
+    let w = 1, h = 1, S = 1, t = 0, phase = 'watch', pt = 0, idx = -1, prog = 0, party = 0, praise = '', hinted = false;
+    const seen = {};
+    const bits = [];
+
+    function next() {
+      let n = Math.floor(rand(0, MOVES.length));
+      if (n === idx) n = (n + 1) % MOVES.length;
+      idx = n;
+      phase = 'watch';
+      pt = 0;
+      prog = 0;
+      hinted = false;
+      for (const k in ZONES) seen[k] = 0;
+    }
+    function poseAt(move, time) {
+      const k = (Math.sin(time * 3.2) + 1) / 2;
+      return mixPose(POSES[move.frames[0]], POSES[move.frames[1]], k);
+    }
+    function zoneRect(k) {
+      const z = ZONES[k];
+      return [z[0] * w, z[1] * h, z[2] * w, z[3] * h];
+    }
+    next();
+
+    return {
+      resize(nw, nh) { w = nw; h = nh; S = Math.min(w, h); },
+      update(dt, input) {
+        t += dt;
+        pt += dt;
+        stepBits(bits, dt, S, 0.3);
+        if (party > 0) {
+          party -= dt;
+          if (party <= 0) next();
+          return;
+        }
+        if (phase === 'watch') {
+          if (pt > 3.4) { phase = 'do'; pt = 0; }
+          return;
+        }
+        const move = MOVES[idx];
+        for (const k in seen) seen[k] = Math.max(0, seen[k] - dt);
+        input.active((x, y, a) => {
+          if (a < 0.4) return;
+          for (const k of move.zones) {
+            const [zx, zy, zw, zh] = zoneRect(k);
+            if (x > zx && x < zx + zw && y > zy && y < zy + zh) seen[k] = 0.6;
+          }
+        });
+        const all = move.zones.every(k => seen[k] > 0);
+        prog = all ? prog + dt : Math.max(0, prog - dt * 0.4);
+        if (!hinted && pt > HINT_AFTER) { hinted = true; track('hint'); }
+        if (prog >= 1.2) {
+          party = 2.4;
+          praise = pick(PRAISE);
+          Sound.success();
+          track('ok', move.say);
+          for (const k of move.zones) {
+            const [zx, zy, zw, zh] = zoneRect(k);
+            burstInto(bits, zx + zw / 2, zy + zh / 2, pick(['#f9a8d4', '#fde68a', '#a5f3fc']), S, 16);
+          }
+        }
+      },
+      draw(ctx) {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#fef3c7');
+        g.addColorStop(1, '#fbcfe8');
+        bg(ctx, w, h, g);
+        const move = MOVES[idx];
+        if (phase === 'watch') {
+          const pw = Math.min(w * (w > h ? 0.62 : 0.92), h * 0.95);
+          const ph = pw * 0.62;
+          const px = (w - pw) / 2;
+          const py = (h - ph) / 2 + h * 0.03;
+          rr(ctx, px, py, pw, ph, S * 0.03, '#0f172a');
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(px, py, pw, ph, S * 0.03);
+          ctx.clip();
+          const sg = ctx.createLinearGradient(0, py, 0, py + ph);
+          sg.addColorStop(0, '#bae6fd');
+          sg.addColorStop(1, '#e0f2fe');
+          ctx.fillStyle = sg;
+          ctx.fillRect(px, py, pw, ph);
+          ctx.fillStyle = '#86efac';
+          ctx.fillRect(px, py + ph * 0.84, pw, ph * 0.16);
+          kid(ctx, px + pw / 2, py + ph * 0.88, ph * 0.72, poseAt(move, t), '#f97316');
+          ctx.restore();
+          const bar = Math.min(1, pt / 3.4);
+          rr(ctx, px + pw * 0.05, py + ph - S * 0.03, pw * 0.9, S * 0.008, S * 0.004, 'rgba(255,255,255,0.35)');
+          rr(ctx, px + pw * 0.05, py + ph - S * 0.03, pw * 0.9 * bar, S * 0.008, S * 0.004, '#ef4444');
+          ctx.fillStyle = '#fff';
+          ctx.beginPath();
+          const tx = px + S * 0.04;
+          const ty = py + S * 0.04;
+          ctx.moveTo(tx, ty - S * 0.016);
+          ctx.lineTo(tx + S * 0.028, ty);
+          ctx.lineTo(tx, ty + S * 0.016);
+          ctx.fill();
+          textLine(ctx, 'Bax: ' + move.say.toLowerCase(), w / 2, py - S * 0.06, S * 0.05, '#7c2d12', 800);
+          return;
+        }
+        const pulse = pt > HINT_AFTER ? (Math.sin(t * 5) + 1) / 2 : 0;
+        for (const k of move.zones) {
+          const [zx, zy, zw, zh] = zoneRect(k);
+          const on = seen[k] > 0;
+          ctx.save();
+          ctx.setLineDash([S * 0.02, S * 0.014]);
+          rr(ctx, zx, zy, zw, zh, S * 0.03,
+            on ? 'rgba(34, 197, 94, 0.28)' : `rgba(249, 115, 22, ${0.1 + pulse * 0.2})`,
+            on ? '#16a34a' : '#ea580c', S * (0.006 + pulse * 0.006));
+          ctx.restore();
+        }
+        const mx = w * 0.12;
+        const my = h * 0.96;
+        rr(ctx, mx - S * 0.1, my - S * 0.31, S * 0.2, S * 0.32, S * 0.03, 'rgba(255,255,255,0.55)');
+        kid(ctx, mx, my - S * 0.02, S * 0.26, poseAt(move, t), '#f97316');
+        textLine(ctx, 'İndi sən: ' + move.say.toLowerCase(), w / 2, h * 0.05 + S * 0.01, S * 0.05, '#7c2d12', 800);
+        rr(ctx, w * 0.3, h * 0.93, w * 0.4, S * 0.022, S * 0.011, 'rgba(124, 45, 18, 0.15)');
+        rr(ctx, w * 0.3, h * 0.93, w * 0.4 * Math.min(1, prog / 1.2), S * 0.022, S * 0.011, '#16a34a');
+        drawBits(ctx, bits, S * 0.009);
+        if (party > 0) label(ctx, praise, w / 2, h * 0.5, S * 0.1, '#fff', Math.min(1, party));
+      },
+      hud: () => '',
+    };
+  }
+
+  // Differential reinforcement: moving freely is fine, and holding still
+  // when the music stops is what earns the star.
+  function statue() {
+    const NEED = 2.5;
+    let w = 1, h = 1, S = 1, t = 0, phase = 'dance', left = 5, still = 0, moved = false, stars = 0, beat = 0, flash = 0;
+    const spots = Array.from({ length: 6 }, (_, i) => ({ ph: i * 1.1, hue: i * 60 }));
+
+    function busy(input) {
+      let n = 0;
+      input.active((x, y, a) => { if (a > 0.35) n++; });
+      return n;
+    }
+    return {
+      resize(nw, nh) { w = nw; h = nh; S = Math.min(w, h); },
+      update(dt, input) {
+        t += dt;
+        flash = Math.max(0, flash - dt);
+        if (phase === 'dance') {
+          left -= dt;
+          beat -= dt;
+          if (beat <= 0) { beat = 0.38; Sound.note(Math.floor(rand(0, 8))); }
+          if (left <= 0) { phase = 'stop'; still = 0; moved = false; Sound.splash(); }
+          return;
+        }
+        const n = busy(input);
+        if (n <= 1) still += dt;
+        else {
+          still = Math.max(0, still - dt * 2.5);
+          if (n > 3 && !moved) { moved = true; track('miss'); }
+        }
+        if (still >= NEED) {
+          stars++;
+          flash = 1.6;
+          Sound.success();
+          track('ok');
+          phase = 'dance';
+          left = rand(4, 7);
+        }
+      },
+      draw(ctx) {
+        const dancing = phase === 'dance';
+        bg(ctx, w, h, dancing ? '#1e1035' : '#0c2340');
+        if (dancing) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (const s of spots) {
+            const x = w * (0.5 + 0.4 * Math.sin(t * 0.9 + s.ph));
+            const y = h * (0.55 + 0.3 * Math.cos(t * 1.3 + s.ph * 1.7));
+            const r = S * 0.22;
+            const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
+            gr.addColorStop(0, `hsla(${(s.hue + t * 40) % 360}, 90%, 60%, 0.45)`);
+            gr.addColorStop(1, 'hsla(0, 0%, 0%, 0)');
+            ctx.fillStyle = gr;
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+          }
+          ctx.restore();
+          textLine(ctx, 'Rəqs et!', w / 2, h * 0.12, S * 0.09, '#f0abfc', 900);
+          const k = (Math.sin(t * 8) + 1) / 2;
+          kid(ctx, w / 2, h * 0.9, S * 0.5, mixPose(POSES.out, POSES.jump, k), '#a855f7');
+        } else {
+          textLine(ctx, 'Dur! Heykəl ol', w / 2, h * 0.12, S * 0.08, '#bae6fd', 900);
+          ctx.save();
+          ctx.globalAlpha = 0.85;
+          kid(ctx, w / 2, h * 0.9, S * 0.5, POSES.hands, '#94a3b8', '#cbd5e1');
+          ctx.restore();
+          ring(ctx, w / 2, h * 0.5, S * 0.3, 1, 'rgba(186, 230, 253, 0.15)', S * 0.03);
+          ring(ctx, w / 2, h * 0.5, S * 0.3, still / NEED, '#38bdf8', S * 0.03);
+        }
+        for (let i = 0; i < Math.min(stars, 12); i++) {
+          emoji(ctx, '⭐', w * 0.06 + i * S * 0.07, h * 0.06 + S * 0.15, S * 0.05);
+        }
+        if (flash > 0) label(ctx, 'Tam hərəkətsiz idin!', w / 2, h * 0.5, S * 0.08, '#fde047', Math.min(1, flash));
+      },
+      hud: () => `Ulduz: ${stars}`,
+    };
+  }
+
+  // Social narratives: short picture stories about everyday situations.
+  function stories() {
+    const STORIES = [
+      {
+        title: 'Növbəmi gözləyirəm',
+        pages: [
+          { text: 'Parkda uşaqlar sürüşkəndə oynayır.', scene: 'park' },
+          { text: 'İndi Leylanın növbəsidir. Mən gözləyirəm.', scene: 'wait' },
+          { text: 'Gözləmək çətindir. Dərindən nəfəs alıram.', scene: 'breathe' },
+          { text: 'Sonra mənim növbəm gəlir. Sürüşürəm!', scene: 'slide' },
+        ],
+      },
+      {
+        title: 'Səs çox olanda',
+        pages: [
+          { text: 'Bəzən ətrafda səs çox olur.', scene: 'noise' },
+          { text: 'Qulaqlarım narahat olur.', scene: 'ears' },
+          { text: 'Böyüyə deyirəm: “Səs çoxdur.”', scene: 'tell' },
+          { text: 'Qulaqlıq taxıram və sakitləşirəm.', scene: 'phones' },
+        ],
+      },
+      {
+        title: 'Yeni yerə gedirik',
+        pages: [
+          { text: 'Bu gün anamla yeni yerə gedirik.', scene: 'go' },
+          { text: 'Orada tanımadığım adamlar olacaq.', scene: 'people' },
+          { text: 'Çətin olsa, anamın əlindən tuturam.', scene: 'hold' },
+          { text: 'Sonra evə qayıdırıq.', scene: 'home' },
+        ],
+      },
+    ];
+    let w = 1, h = 1, S = 1, t = 0, si = 0, pi = 0, cool = 0, done = 0;
+    const arrow = { hold: 0 };
+
+    function house(ctx, x, y, s, wall, roof) {
+      ctx.fillStyle = wall;
+      ctx.fillRect(x - s * 0.5, y - s * 0.6, s, s * 0.6);
+      ctx.fillStyle = roof;
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.6, y - s * 0.6);
+      ctx.lineTo(x, y - s * 1.05);
+      ctx.lineTo(x + s * 0.6, y - s * 0.6);
+      ctx.fill();
+      ctx.fillStyle = '#7c4a1e';
+      ctx.fillRect(x - s * 0.1, y - s * 0.3, s * 0.2, s * 0.3);
+    }
+    function slide(ctx, x, y, s) {
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = s * 0.03;
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.4, y);
+      ctx.lineTo(x - s * 0.4, y - s * 0.7);
+      ctx.moveTo(x - s * 0.25, y);
+      ctx.lineTo(x - s * 0.25, y - s * 0.7);
+      ctx.stroke();
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = s * 0.06;
+      ctx.beginPath();
+      ctx.moveTo(x - s * 0.3, y - s * 0.7);
+      ctx.quadraticCurveTo(x + s * 0.1, y - s * 0.55, x + s * 0.4, y - s * 0.05);
+      ctx.stroke();
+    }
+    function waves(ctx, x, y, s, n) {
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = s * 0.02;
+      for (let i = 1; i <= n; i++) {
+        ctx.beginPath();
+        ctx.arc(x, y, s * 0.08 * i, -0.6, 0.6);
+        ctx.stroke();
+      }
+    }
+    function scene(ctx, name, x0, y0, sw, sh) {
+      const s = sh;
+      const gy = y0 + sh * 0.88;
+      ctx.fillStyle = '#bbf7d0';
+      ctx.fillRect(x0, gy, sw, sh * 0.12);
+      const cx = x0 + sw / 2;
+      const bob = Math.sin(t * 2) * s * 0.01;
+      switch (name) {
+        case 'park':
+          slide(ctx, cx, gy, s * 0.9);
+          kid(ctx, cx - sw * 0.3, gy, s * 0.5, POSES.out, '#3b82f6');
+          kid(ctx, cx + sw * 0.32, gy, s * 0.5, POSES.waveA, '#ec4899');
+          break;
+        case 'wait':
+          slide(ctx, cx + sw * 0.1, gy, s * 0.9);
+          kid(ctx, cx + sw * 0.05, gy - s * 0.5, s * 0.4, POSES.up, '#ec4899');
+          kid(ctx, cx - sw * 0.3, gy, s * 0.5, POSES.rest, '#3b82f6');
+          emoji(ctx, '⏳', cx - sw * 0.3, gy - s * 0.68 + bob, s * 0.13);
+          break;
+        case 'breathe': {
+          const k = (Math.sin(t * 1.4) + 1) / 2;
+          ctx.fillStyle = `rgba(56, 189, 248, ${0.15 + k * 0.2})`;
+          ctx.beginPath();
+          ctx.arc(cx, gy - s * 0.32, s * (0.25 + k * 0.12), 0, TAU);
+          ctx.fill();
+          kid(ctx, cx, gy, s * 0.55, POSES.hands, '#3b82f6');
+          break;
+        }
+        case 'slide':
+          slide(ctx, cx, gy, s * 0.9);
+          kid(ctx, cx + s * 0.05, gy - s * 0.38, s * 0.42, POSES.up, '#3b82f6');
+          emoji(ctx, '✨', cx + s * 0.35, gy - s * 0.65 + bob, s * 0.1);
+          break;
+        case 'noise':
+          kid(ctx, cx, gy, s * 0.55, POSES.rest, '#3b82f6');
+          waves(ctx, cx + s * 0.25, gy - s * 0.45, s, 3);
+          ctx.save();
+          ctx.translate(cx - s * 0.25, gy - s * 0.45);
+          ctx.scale(-1, 1);
+          waves(ctx, 0, 0, s, 3);
+          ctx.restore();
+          emoji(ctx, '📢', cx + sw * 0.35, gy - s * 0.5, s * 0.16);
+          break;
+        case 'ears':
+          kid(ctx, cx, gy, s * 0.55, { ...POSES.up, la: 2.4, ra: 2.4 }, '#3b82f6');
+          emoji(ctx, '😣', cx + sw * 0.28, gy - s * 0.55, s * 0.16);
+          break;
+        case 'tell':
+          kid(ctx, cx - sw * 0.18, gy, s * 0.5, POSES.waveA, '#3b82f6');
+          kid(ctx, cx + sw * 0.2, gy, s * 0.72, POSES.rest, '#0d9488', '#e8b48f');
+          rr(ctx, cx - sw * 0.2, gy - s * 0.86, sw * 0.28, s * 0.13, s * 0.04, '#fff', '#94a3b8', 2);
+          textLine(ctx, 'Səs çoxdur', cx - sw * 0.06, gy - s * 0.795, s * 0.055, '#0f172a');
+          break;
+        case 'phones':
+          kid(ctx, cx, gy, s * 0.55, POSES.rest, '#3b82f6');
+          ctx.strokeStyle = '#111827';
+          ctx.lineWidth = s * 0.025;
+          ctx.beginPath();
+          ctx.arc(cx, gy - s * 0.44, s * 0.085, Math.PI * 1.1, Math.PI * 1.9);
+          ctx.stroke();
+          ctx.fillStyle = '#111827';
+          ctx.beginPath();
+          ctx.arc(cx - s * 0.08, gy - s * 0.43, s * 0.03, 0, TAU);
+          ctx.arc(cx + s * 0.08, gy - s * 0.43, s * 0.03, 0, TAU);
+          ctx.fill();
+          emoji(ctx, '😌', cx + sw * 0.3, gy - s * 0.55, s * 0.14);
+          break;
+        case 'go':
+          house(ctx, cx + sw * 0.28, gy, s * 0.45, '#fde68a', '#dc2626');
+          kid(ctx, cx - sw * 0.25, gy, s * 0.72, POSES.hands, '#0d9488', '#e8b48f');
+          kid(ctx, cx - sw * 0.1, gy, s * 0.48, POSES.hands, '#3b82f6');
+          break;
+        case 'people':
+          kid(ctx, cx - sw * 0.3, gy, s * 0.5, POSES.rest, '#3b82f6');
+          kid(ctx, cx + sw * 0.05, gy, s * 0.7, POSES.waveA, '#a16207', '#d6a77a');
+          kid(ctx, cx + sw * 0.3, gy, s * 0.66, POSES.rest, '#7c3aed', '#c68b59');
+          break;
+        case 'hold':
+          kid(ctx, cx - sw * 0.08, gy, s * 0.72, { ...POSES.rest, ra: 0.6 }, '#0d9488', '#e8b48f');
+          kid(ctx, cx + sw * 0.1, gy, s * 0.48, { ...POSES.rest, la: 0.9 }, '#3b82f6');
+          emoji(ctx, '❤️', cx + sw * 0.01, gy - s * 0.62 + bob, s * 0.1);
+          break;
+        default:
+          house(ctx, cx, gy, s * 0.55, '#bfdbfe', '#2563eb');
+          kid(ctx, cx - sw * 0.3, gy, s * 0.5, POSES.out, '#3b82f6');
+          emoji(ctx, '🌙', cx + sw * 0.35, y0 + sh * 0.18, s * 0.13);
+      }
+    }
+    return {
+      resize(nw, nh) { w = nw; h = nh; S = Math.min(w, h); },
+      update(dt, input) {
+        t += dt;
+        cool = Math.max(0, cool - dt);
+        done = Math.max(0, done - dt);
+        if (cool > 0) return;
+        const ax = w * 0.88;
+        const ay = h * 0.8;
+        if (dwell(arrow, input.hit(ax, ay, S * 0.09).level, dt, 0.8)) {
+          arrow.hold = 0;
+          cool = 0.8;
+          Sound.chime(pi + 2);
+          const st = STORIES[si];
+          if (pi < st.pages.length - 1) pi++;
+          else {
+            track('ok', st.title);
+            Sound.success();
+            done = 2;
+            si = (si + 1) % STORIES.length;
+            pi = 0;
+          }
+        }
+      },
+      draw(ctx) {
+        bg(ctx, w, h, '#fdf6e3');
+        const st = STORIES[si];
+        const pg = st.pages[pi];
+        const wide = w > h;
+        const sw = Math.min(w * (wide ? 0.74 : 0.92), h * 1.05);
+        const sh = sw * 0.56;
+        const shift = wide ? w * 0.04 : 0;
+        const x0 = (w - sw) / 2 - shift;
+        const y0 = h * 0.17;
+        rr(ctx, x0 - S * 0.012, y0 - S * 0.012, sw + S * 0.024, sh + S * 0.024, S * 0.03, '#e7d7b5');
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(x0, y0, sw, sh, S * 0.025);
+        ctx.clip();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(x0, y0, sw, sh);
+        scene(ctx, pg.scene, x0, y0, sw, sh);
+        ctx.restore();
+        textLine(ctx, st.title, w / 2 - shift, h * 0.08, S * 0.045, '#92400e', 800);
+        textLine(ctx, pg.text, w / 2 - shift, y0 + sh + S * 0.08, S * 0.05, '#1f2937', 700);
+        for (let i = 0; i < st.pages.length; i++) {
+          ctx.fillStyle = i === pi ? '#b45309' : '#e7d7b5';
+          ctx.beginPath();
+          ctx.arc(w / 2 - shift + (i - 1.5) * S * 0.04, y0 + sh + S * 0.15, S * 0.011, 0, TAU);
+          ctx.fill();
+        }
+        const ax = w * 0.88;
+        const ay = h * 0.8;
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(ax, ay, S * 0.075, 0, TAU);
+        ctx.fill();
+        ring(ctx, ax, ay, S * 0.095, arrow.hold / 0.8, '#b45309', S * 0.014);
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.moveTo(ax - S * 0.025, ay - S * 0.035);
+        ctx.lineTo(ax + S * 0.035, ay);
+        ctx.lineTo(ax - S * 0.025, ay + S * 0.035);
+        ctx.fill();
+        textLine(ctx, 'Əlini saxla', ax, ay + S * 0.13, S * 0.028, '#92400e', 600);
+        if (done > 0) label(ctx, 'Hekayə bitdi', w / 2, h * 0.5, S * 0.09, '#fbbf24', Math.min(1, done));
+      },
+      hud: () => '',
+    };
+  }
+
+  // Task analysis: a daily routine split into steps laid out as stones.
+  function steps() {
+    const TASKS = [
+      { title: 'Əl yuma', steps: [['🚰', 'Suyu aç'], ['💧', 'Əllərini islat'], ['🧼', 'Sabun götür'], ['👐', 'Əllərini ovuşdur'], ['🚿', 'Sabunu yu'], ['🧻', 'Əllərini qurula']] },
+      { title: 'Diş fırçalama', steps: [['🪥', 'Fırçanı götür'], ['🧴', 'Pasta sıx'], ['😁', 'Dişlərini fırçala'], ['🥛', 'Ağzını çalxala'], ['🚰', 'Fırçanı yu'], ['✅', 'Yerinə qoy']] },
+      { title: 'Geyinmə', steps: [['👕', 'Köynəyi geyin'], ['👖', 'Şalvarı geyin'], ['🧦', 'Corabı geyin'], ['👟', 'Ayaqqabını geyin'], ['🧥', 'Gödəkçəni geyin'], ['🎒', 'Çantanı götür']] },
+    ];
+    const HINT_AFTER = 6;
+    let w = 1, h = 1, S = 1, t = 0, ti = 0, cur = 0, idle = 0, hinted = false, party = 0;
+    let stones = [];
+    const bits = [];
+
+    function layout() {
+      const n = TASKS[ti].steps.length;
+      stones = [];
+      for (let i = 0; i < n; i++) {
+        const k = i / (n - 1);
+        stones.push({ x: w * (0.1 + 0.8 * k), y: h * (0.6 + 0.16 * Math.sin(k * Math.PI * 1.6)) });
+      }
+    }
+    return {
+      resize(nw, nh) { w = nw; h = nh; S = Math.min(w, h); layout(); },
+      update(dt, input) {
+        t += dt;
+        stepBits(bits, dt, S);
+        if (party > 0) {
+          party -= dt;
+          if (party <= 0) { ti = (ti + 1) % TASKS.length; cur = 0; idle = 0; hinted = false; layout(); }
+          return;
+        }
+        idle += dt;
+        if (idle > HINT_AFTER && !hinted) { hinted = true; track('hint'); }
+        const s = stones[cur];
+        if (input.hit(s.x, s.y, S * 0.07).level > 0.45) {
+          track('ok', TASKS[ti].steps[cur][1]);
+          burstInto(bits, s.x, s.y, '#5eead4', S, 12);
+          Sound.chime(cur);
+          cur++;
+          idle = 0;
+          hinted = false;
+          if (cur === stones.length) { party = 3; Sound.success(); track('ok', TASKS[ti].title + ' tamamlandı'); }
+        }
+      },
+      draw(ctx) {
+        const g = ctx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, '#ecfeff');
+        g.addColorStop(1, '#cffafe');
+        bg(ctx, w, h, g);
+        const task = TASKS[ti];
+        textLine(ctx, task.title, w / 2, h * 0.08, S * 0.06, '#155e75', 900);
+        const st = task.steps[Math.min(cur, task.steps.length - 1)];
+        if (party <= 0) {
+          emoji(ctx, st[0], w / 2 - S * 0.22, h * 0.24, S * 0.12);
+          textLine(ctx, `${cur + 1}. ${st[1]}`, w / 2 - S * 0.13, h * 0.24, S * 0.065, '#0f172a', 800, 'left');
+        }
+        ctx.strokeStyle = 'rgba(14, 116, 144, 0.25)';
+        ctx.lineWidth = S * 0.012;
+        ctx.setLineDash([S * 0.015, S * 0.02]);
+        ctx.beginPath();
+        stones.forEach((s, i) => (i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y)));
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const r = S * 0.065;
+        stones.forEach((s, i) => {
+          const isCur = i === cur && party <= 0;
+          const doneStep = i < cur;
+          const pulse = isCur ? (Math.sin(t * (idle > HINT_AFTER ? 7 : 3)) + 1) / 2 : 0;
+          ctx.fillStyle = doneStep ? '#14b8a6' : isCur ? '#fef08a' : '#e2e8f0';
+          ctx.beginPath();
+          ctx.ellipse(s.x, s.y, r * (1 + pulse * 0.12), r * 0.8 * (1 + pulse * 0.12), 0, 0, TAU);
+          ctx.fill();
+          if (isCur && idle > HINT_AFTER) {
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = S * 0.008;
+            ctx.beginPath();
+            ctx.ellipse(s.x, s.y, r * 1.45, r * 1.15, 0, 0, TAU);
+            ctx.stroke();
+          }
+          if (doneStep || isCur) emoji(ctx, task.steps[i][0], s.x, s.y, r * 0.9);
+          else textLine(ctx, String(i + 1), s.x, s.y, r * 0.7, '#94a3b8', 800);
+        });
+        drawBits(ctx, bits, S * 0.008);
+        if (party > 0) label(ctx, `${task.title} hazırdır!`, w / 2, h * 0.3, S * 0.08, '#0d9488', Math.min(1, party));
+      },
+      hud: () => '',
+    };
+  }
+
+  // Two children share the floor: they take turns filling a basket, and
+  // now and then both have to hold the middle together.
+  function turns() {
+    const FRUITS = ['🍎', '🍐', '🍊', '🍋', '🍑', '🍇'];
+    let w = 1, h = 1, S = 1, t = 0, side = 0, fruit = null, basket = 0, phase = 'turn', waitWarn = 0, warned = false, together = 0, party = 0;
+    const pads = [{ hold: 0 }, { hold: 0 }];
+    let flying = [];
+    let flowers = 0;
+
+    function place() {
+      const x = side === 0 ? rand(0.08, 0.38) : rand(0.62, 0.92);
+      fruit = { x: x * w, y: rand(0.25, 0.7) * h, ch: pick(FRUITS) };
+      warned = false;
+    }
+    return {
+      resize(nw, nh) { w = nw; h = nh; S = Math.min(w, h); place(); },
+      update(dt, input) {
+        t += dt;
+        waitWarn = Math.max(0, waitWarn - dt);
+        for (const f of flying) f.p = Math.min(1, f.p + dt * 1.8);
+        flying = flying.filter(f => f.p < 1);
+        if (party > 0) {
+          party -= dt;
+          if (party <= 0) { basket = 0; flowers = 0; place(); }
+          return;
+        }
+        if (phase === 'together') {
+          const a = input.hit(w * 0.38, h * 0.55, S * 0.08).level > 0.4;
+          const b = input.hit(w * 0.62, h * 0.55, S * 0.08).level > 0.4;
+          pads[0].hold = a ? 0.5 : Math.max(0, pads[0].hold - dt);
+          pads[1].hold = b ? 0.5 : Math.max(0, pads[1].hold - dt);
+          together = pads[0].hold > 0 && pads[1].hold > 0 ? together + dt : Math.max(0, together - dt * 0.5);
+          if (together >= 1.5) {
+            flowers++;
+            track('ok', 'birlikdə');
+            Sound.success();
+            phase = 'turn';
+            together = 0;
+            if (flowers >= 2) party = 3;
+            else place();
+          }
+          return;
+        }
+        if (input.hit(fruit.x, fruit.y, S * 0.075).level > 0.45) {
+          flying.push({ sx: fruit.x, sy: fruit.y, p: 0, ch: fruit.ch });
+          basket++;
+          track('ok', side === 0 ? 'sol' : 'sağ');
+          Sound.chime(basket);
+          side = 1 - side;
+          if (basket % 4 === 0) { phase = 'together'; together = 0; }
+          else place();
+          return;
+        }
+        let other = 0;
+        input.active((x, y, a) => {
+          if (a < 0.4) return;
+          if (side === 0 ? x > w * 0.55 : x < w * 0.45) other++;
+        });
+        if (other > 2) {
+          waitWarn = 1;
+          if (!warned) { warned = true; track('miss', 'növbəni gözləmədi'); }
+        }
+      },
+      draw(ctx) {
+        const L = '#fed7aa';
+        const R = '#a7f3d0';
+        bg(ctx, w / 2, h, L);
+        ctx.save();
+        ctx.translate(w / 2, 0);
+        bg(ctx, w / 2, h, R);
+        ctx.restore();
+        const bx = w / 2;
+        const by = h * 0.86;
+        if (phase === 'turn' && party <= 0) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+          if (side === 0) ctx.fillRect(w / 2, 0, w / 2, h);
+          else ctx.fillRect(0, 0, w / 2, h);
+          const wx = side === 0 ? w * 0.75 : w * 0.25;
+          emoji(ctx, '⏳', wx, h * 0.45, S * 0.12);
+          textLine(ctx, 'Gözlə', wx, h * 0.56, S * 0.05, waitWarn > 0 ? '#fde047' : '#fff', 800);
+          const ax = side === 0 ? w * 0.25 : w * 0.75;
+          textLine(ctx, 'Sənin növbən', ax, h * 0.1, S * 0.055, '#0f172a', 900);
+          const bob = Math.sin(t * 3) * S * 0.01;
+          ctx.fillStyle = 'rgba(255,255,255,0.7)';
+          ctx.beginPath();
+          ctx.arc(fruit.x, fruit.y + bob, S * 0.075, 0, TAU);
+          ctx.fill();
+          emoji(ctx, fruit.ch, fruit.x, fruit.y + bob, S * 0.1);
+        }
+        if (phase === 'together') {
+          textLine(ctx, 'İndi ikiniz birlikdə!', w / 2, h * 0.12, S * 0.06, '#0f172a', 900);
+          const k = Math.min(1, together / 1.5);
+          [[w * 0.38, pads[0]], [w * 0.62, pads[1]]].forEach(([x, p]) => {
+            ctx.fillStyle = p.hold > 0 ? '#fde047' : 'rgba(255,255,255,0.8)';
+            ctx.beginPath();
+            ctx.arc(x, h * 0.55, S * 0.08, 0, TAU);
+            ctx.fill();
+            emoji(ctx, '✋', x, h * 0.55, S * 0.08);
+          });
+          ctx.fillStyle = '#16a34a';
+          ctx.fillRect(w / 2 - S * 0.006, h * 0.5 - S * 0.25 * k, S * 0.012, S * 0.25 * k);
+          if (k > 0.2) emoji(ctx, k >= 0.95 ? '🌻' : '🌱', w / 2, h * 0.48 - S * 0.25 * k, S * (0.06 + k * 0.08));
+        }
+        ctx.fillStyle = '#92400e';
+        ctx.beginPath();
+        ctx.roundRect(bx - S * 0.14, by - S * 0.05, S * 0.28, S * 0.11, S * 0.03);
+        ctx.fill();
+        textLine(ctx, String(basket), bx, by + S * 0.005, S * 0.055, '#fff', 900);
+        for (let i = 0; i < flowers; i++) emoji(ctx, '🌻', bx - S * 0.2 - i * S * 0.07, by, S * 0.07);
+        for (const f of flying) {
+          const e = 1 - Math.pow(1 - f.p, 3);
+          emoji(ctx, f.ch, f.sx + (bx - f.sx) * e, f.sy + (by - f.sy) * e - Math.sin(f.p * Math.PI) * S * 0.15, S * 0.08);
+        }
+        if (party > 0) label(ctx, 'Səbət doldu, birlikdə bacardınız!', w / 2, h * 0.4, S * 0.06, '#fff', Math.min(1, party));
+      },
+      hud: () => '',
+    };
+  }
+
+  // Picture cards for asking: holding a hand on a card speaks the word.
+  function cards() {
+    const CARDS = [
+      { ch: '💧', word: 'Su', c: '#bae6fd' }, { ch: '🍎', word: 'Yemək', c: '#fecaca' },
+      { ch: '🧸', word: 'Oyun', c: '#fde68a' }, { ch: '🛋️', word: 'Fasilə', c: '#ddd6fe' },
+      { ch: '🚽', word: 'Tualet', c: '#bbf7d0' }, { ch: '🙋', word: 'Kömək', c: '#fbcfe8' },
+    ];
+    let w = 1, h = 1, S = 1, t = 0, shown = null, showT = 0;
+    const holds = CARDS.map(() => ({ hold: 0 }));
+
+    function cell(i) {
+      const cols = w > h ? 3 : 2;
+      const rows = Math.ceil(CARDS.length / cols);
+      const gw = w * 0.9;
+      const gh = h * 0.78;
+      const cw = gw / cols;
+      const ch = gh / rows;
+      const c = i % cols;
+      const r = Math.floor(i / cols);
+      return { x: w * 0.05 + c * cw + cw / 2, y: h * 0.17 + r * ch + ch / 2, cw: cw * 0.86, ch: ch * 0.84 };
+    }
+    return {
+      resize(nw, nh) { w = nw; h = nh; S = Math.min(w, h); },
+      update(dt, input) {
+        t += dt;
+        if (showT > 0) { showT -= dt; return; }
+        CARDS.forEach((card, i) => {
+          const c = cell(i);
+          if (dwell(holds[i], input.hit(c.x, c.y, Math.min(c.cw, c.ch) * 0.35).level, dt, 0.7)) {
+            holds.forEach(o => { o.hold = 0; });
+            shown = card;
+            showT = 2.4;
+            Sound.chime(i);
+            Sound.say(card.word);
+            track('ok', card.word);
+          }
+        });
+      },
+      draw(ctx) {
+        bg(ctx, w, h, '#f8fafc');
+        textLine(ctx, 'Nə istəyirsən?', w / 2, h * 0.08, S * 0.06, '#334155', 900);
+        CARDS.forEach((card, i) => {
+          const c = cell(i);
+          const k = holds[i].hold / 0.7;
+          const sc = 1 + k * 0.05;
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.scale(sc, sc);
+          ctx.shadowColor = 'rgba(15, 23, 42, 0.18)';
+          ctx.shadowBlur = S * 0.02;
+          rr(ctx, -c.cw / 2, -c.ch / 2, c.cw, c.ch, S * 0.03, card.c);
+          ctx.restore();
+          emoji(ctx, card.ch, c.x, c.y - c.ch * 0.1, Math.min(c.cw, c.ch) * 0.45);
+          textLine(ctx, card.word, c.x, c.y + c.ch * 0.32, Math.min(c.cw, c.ch) * 0.15, '#0f172a', 800);
+          ring(ctx, c.x, c.y - c.ch * 0.1, Math.min(c.cw, c.ch) * 0.36, k, '#0ea5e9', S * 0.01);
+        });
+        if (showT > 0 && shown) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+          ctx.fillRect(0, 0, w, h);
+          const s = S * (0.62 + Math.min(0.06, (2.4 - showT) * 0.2));
+          rr(ctx, w / 2 - s / 2, h / 2 - s / 2, s, s, S * 0.05, shown.c);
+          emoji(ctx, shown.ch, w / 2, h / 2 - s * 0.08, s * 0.5);
+          textLine(ctx, shown.word, w / 2, h / 2 + s * 0.33, s * 0.14, '#0f172a', 900);
+        }
+      },
+      hud: () => '',
+    };
+  }
+
   const list = [
     {
       id: 'pond', title: 'Balıq gölü', create: pond,
@@ -1061,13 +1925,13 @@ const Games = (() => {
       id: 'colors', title: 'Rəngi tap', create: () => hunt('color'),
       desc: 'Yuxarıda bir rəng yazılır. Yalnız o rəngdəki dairələr partlayır.',
       goal: 'Rəngləri tanımaq, diqqət',
-      method: 'DTT · İpucu və gecikmə',
+      method: 'DTT · İpucu · Asandan çətinə',
     },
     {
       id: 'shapes', title: 'Fiqurlar', create: () => hunt('shape'),
       desc: 'Dairə, kvadrat, üçbucaq, ulduz, ürək. Adı çəkilən fiquru tapmaq lazımdır.',
       goal: 'Formaları tanımaq, təlimata əməl',
-      method: 'DTT · İpucu və gecikmə',
+      method: 'DTT · İpucu · Asandan çətinə',
     },
     {
       id: 'music', title: 'Musiqi pilləsi', create: music,
@@ -1087,8 +1951,45 @@ const Games = (() => {
       goal: 'İri motorika, istiqamət',
       method: 'Hərəkət və məşq',
     },
+    {
+      id: 'mimic', title: 'Məni təkrarla', create: mimic,
+      desc: 'Əvvəl qısa nümunə göstərilir, sonra uşaq hərəkəti təkrarlayır. Güzgü rejimində ən yaxşı işləyir.',
+      goal: 'Təqlid, bədən sxemi',
+      method: 'Modelləşdirmə · Video nümunə',
+    },
+    {
+      id: 'statue', title: 'Heykəl', create: statue,
+      desc: 'Musiqi çalanda rəqs, susanda hərəkətsiz durmaq. Ulduzu yalnız dayanmaq qazandırır.',
+      goal: 'Özünü idarə, impulsa nəzarət',
+      method: 'Diferensial möhkəmləndirmə',
+    },
+    {
+      id: 'stories', title: 'Hekayələr', create: stories,
+      desc: 'Növbə gözləmək, səs-küy, yeni yer haqqında şəkilli qısa hekayələr. Səhifəni əl saxlamaqla çevirmək olur.',
+      goal: 'Gündəlik vəziyyətlərə hazırlıq',
+      method: 'Sosial hekayə',
+    },
+    {
+      id: 'steps', title: 'Addım-addım', create: steps,
+      desc: 'Əl yuma, diş fırçalama və geyinmə daşlar üzərində ardıcıl addımlara bölünüb.',
+      goal: 'Özünəxidmət, ardıcıllıq',
+      method: 'Tapşırıq analizi · İpucu',
+    },
+    {
+      id: 'turns', title: 'Növbə ilə', create: turns,
+      desc: 'İki uşaq üçün. Növbə ilə meyvə yığırlar, ara-sıra isə ortadakı gülü birlikdə böyüdürlər.',
+      goal: 'Növbə gözləmək, birgə iş',
+      method: 'Həmyaşıdla təlim · Sosial bacarıq',
+    },
+    {
+      id: 'cards', title: 'Seçim kartları', create: cards,
+      desc: 'Su, yemək, oyun, fasilə, tualet, kömək. Kartın üstündə əl saxlayanda söz səslənir.',
+      goal: 'İstəyini bildirmək',
+      method: 'Alternativ ünsiyyət (AAC)',
+    },
   ];
   list.setOverlay = v => { overlay = !!v; };
   list.setCalm = v => { calm = !!v; };
+  list.setTracker = fn => { tracker = fn; };
   return list;
 })();

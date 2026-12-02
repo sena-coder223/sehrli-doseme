@@ -4,12 +4,13 @@
 
   const stage = $('stage');
   const ctx = stage.getContext('2d');
-  const screens = { menu: $('menu'), settings: $('settings'), calibrate: $('calibrate') };
+  const screens = { menu: $('menu'), settings: $('settings'), calibrate: $('calibrate'), report: $('report'), guide: $('guide') };
+  const OVERLAYS = ['settings', 'report', 'guide'];
   const hud = $('hud');
   const hudText = $('hudText');
 
   const settings = Object.assign(
-    { sensitivity: 0.5, sound: true, debug: false, deviceId: '', corners: null, mirror: false, view: 'projector', calm: false },
+    { sensitivity: 0.5, sound: true, debug: false, deviceId: '', corners: null, mirror: false, view: 'projector', calm: false, sessionMin: 0, child: '' },
     load()
   );
 
@@ -68,6 +69,8 @@
     $('sensOut').textContent = Math.round(settings.sensitivity * 100);
     $('soundOn').checked = settings.sound;
     $('debugOn').checked = settings.debug;
+    $('sessionLen').value = String(settings.sessionMin || 0);
+    $('childName').value = settings.child || '';
   }
 
   function resize() {
@@ -94,7 +97,7 @@
 
   function show(name) {
     Object.entries(screens).forEach(([k, el]) => {
-      const visible = k === name || (name === 'settings' && k === 'menu');
+      const visible = k === name || (OVERLAYS.includes(name) && k === 'menu');
       el.classList.toggle('hidden', !visible);
     });
   }
@@ -150,17 +153,60 @@
     wakeLock = null;
   }
 
-  function play(def) {
+  let current = null;
+  let intro = 0;
+  let elapsed = 0;
+  let limit = 0;
+  let warned = false;
+  let doneInfo = null;
+  let choice = [];
+
+  function play(def, chosen = false) {
     Sound.unlock();
+    current = def;
     game = def.create();
     game.resize(W, H);
+    Report.start(def, settings.child, chosen);
+    Games.setTracker(Report.track);
+    intro = 3;
+    elapsed = 0;
+    limit = (Number(settings.sessionMin) || 0) * 60;
+    warned = false;
     mode = 'play';
     show(null);
     hud.classList.remove('hidden');
     keepAwake();
   }
 
+  function endSession() {
+    Games.setTracker(null);
+    const s = Report.finish();
+    game = null;
+    mode = 'done';
+    doneInfo = { title: current.title, stars: s ? s.ok : 0, today: Report.todayStars(settings.child) };
+    hudText.textContent = '';
+    Sound.success();
+  }
+
+  function openChoose() {
+    const pool = previews.slice();
+    choice = [];
+    while (choice.length < 3 && pool.length) {
+      choice.push({ p: pool.splice(Math.floor(Math.random() * pool.length), 1)[0], hold: 0 });
+    }
+    Sound.unlock();
+    mode = 'choose';
+    show(null);
+    hud.classList.remove('hidden');
+    hudText.textContent = '';
+    keepAwake();
+  }
+
   function toMenu() {
+    if (mode === 'play') {
+      Games.setTracker(null);
+      Report.finish();
+    }
     game = null;
     mode = 'menu';
     hud.classList.add('hidden');
@@ -192,7 +238,7 @@
       card.append(cv, meta);
       card.addEventListener('click', () => play(def));
       list.append(card);
-      previews.push({ cv, ctx: cv.getContext('2d'), inst: def.create(), w: 0, h: 0, off: i * 1.9, t: 0 });
+      previews.push({ def, cv, ctx: cv.getContext('2d'), inst: def.create(), w: 0, h: 0, off: i * 1.9, t: 0 });
     });
   }
 
@@ -351,6 +397,26 @@
     $('closeSettings').addEventListener('click', () => show('menu'));
     $('openCalibrate').addEventListener('click', openCalibration);
     $('backToMenu').addEventListener('click', toMenu);
+    $('openChoose').addEventListener('click', openChoose);
+    const renderReport = () => Report.render($('reportBody'), settings.child);
+    $('openReport').addEventListener('click', () => { renderReport(); show('report'); });
+    $('closeReport').addEventListener('click', () => show('menu'));
+    $('openGuide').addEventListener('click', () => show('guide'));
+    $('closeGuide').addEventListener('click', () => show('menu'));
+    $('childName').addEventListener('input', e => {
+      settings.child = e.target.value.trim();
+      save();
+      renderReport();
+    });
+    $('reportCsv').addEventListener('click', () => Report.csv(settings.child));
+    $('reportPrint').addEventListener('click', () => window.print());
+    $('reportClear').addEventListener('click', () => {
+      const who = settings.child;
+      if (!confirm(who ? `${who} üçün bütün seanslar silinsin?` : 'Bütün seanslar silinsin?')) return;
+      Report.clear(who);
+      renderReport();
+    });
+    $('sessionLen').addEventListener('change', e => { settings.sessionMin = Number(e.target.value) || 0; save(); });
 
     $('fullscreen').addEventListener('click', () => {
       const el = document.documentElement;
@@ -388,7 +454,7 @@
     });
 
     const pokeAt = e => {
-      if (mode !== 'play') return;
+      if (mode !== 'play' && mode !== 'choose') return;
       if (e.pointerType === 'mouse' && !e.buttons) return;
       Motion.poke(e.clientX / W, e.clientY / H, 0.045);
     };
@@ -397,15 +463,134 @@
 
     window.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
-      if (mode === 'play') toMenu();
+      if (mode === 'play' || mode === 'choose' || mode === 'done') toMenu();
       else if (mode === 'calibrate') { mode = 'menu'; show('settings'); }
-      else if (!screens.settings.classList.contains('hidden')) show('menu');
+      else if (OVERLAYS.some(k => !screens[k].classList.contains('hidden'))) show('menu');
     });
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && mode === 'play') keepAwake();
+      if (document.visibilityState === 'visible' && mode !== 'menu' && mode !== 'calibrate') keepAwake();
     });
     window.addEventListener('resize', resize);
+  }
+
+  function txt(text, x, y, size, color, weight = 800) {
+    ctx.font = `${weight} ${Math.round(size)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+  }
+  function box(x, y, w, h, r, fill) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  const preview = def => previews.find(p => p.def === def);
+
+  // Before/after card: the child sees what happens now and what comes next.
+  function drawIntro() {
+    const S = Math.min(W, H);
+    ctx.fillStyle = 'rgba(8, 12, 28, 0.86)';
+    ctx.fillRect(0, 0, W, H);
+    const bw = Math.min(W * 0.36, S * 0.62);
+    const bh = bw * 0.72;
+    const gap = S * 0.07;
+    const y = H / 2 - bh / 2;
+    const x1 = W / 2 - bw - gap / 2;
+    const x2 = W / 2 + gap / 2;
+    txt('İndi', x1 + bw / 2, y - S * 0.05, S * 0.045, '#7dd3fc');
+    txt('Sonra', x2 + bw / 2, y - S * 0.05, S * 0.045, '#c4b5fd');
+    box(x1, y, bw, bh, S * 0.03, '#1e293b');
+    const p = preview(current);
+    if (p && p.cv.width) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x1, y, bw, bh * 0.74, [S * 0.03, S * 0.03, 0, 0]);
+      ctx.clip();
+      ctx.drawImage(p.cv, x1, y, bw, bh * 0.74);
+      ctx.restore();
+    }
+    txt(current.title, x1 + bw / 2, y + bh * 0.87, bw * 0.09, '#f8fafc');
+    box(x2, y, bw, bh, S * 0.03, '#2e1065');
+    ctx.font = `${Math.round(bh * 0.38)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    ctx.fillText('🧃', x2 + bw / 2, y + bh * 0.4);
+    txt('Fasilə', x2 + bw / 2, y + bh * 0.87, bw * 0.09, '#f8fafc');
+    txt('→', W / 2, H / 2, S * 0.07, '#e2e8f0', 900);
+    if (limit) txt(`Oyun ${limit / 60} dəqiqə davam edəcək`, W / 2, y + bh + S * 0.08, S * 0.04, '#cbd5e1', 600);
+    const k = 1 - intro / 3;
+    box(W * 0.3, H - S * 0.08, W * 0.4, S * 0.012, S * 0.006, 'rgba(255,255,255,0.15)');
+    box(W * 0.3, H - S * 0.08, W * 0.4 * k, S * 0.012, S * 0.006, '#38bdf8');
+  }
+
+  function drawTimer() {
+    const left = Math.max(0, limit - elapsed);
+    const S = Math.min(W, H);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+    ctx.fillRect(0, H - 8, W, 8);
+    ctx.fillStyle = left < 30 ? '#f59e0b' : '#38bdf8';
+    ctx.fillRect(0, H - 8, W * (left / limit), 8);
+    if (left <= 10) {
+      if (!warned) { warned = true; Sound.soft(0); }
+      ctx.save();
+      ctx.globalAlpha = 0.85;
+      txt(String(Math.ceil(left)), W / 2, S * 0.12, S * 0.1, '#fde047', 900);
+      ctx.restore();
+    }
+  }
+
+  function drawDone() {
+    const S = Math.min(W, H);
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#1e1b4b');
+    g.addColorStop(1, '#0b1026');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    txt('Oyun bitdi', W / 2, H * 0.2, S * 0.1, '#f8fafc', 900);
+    txt(doneInfo.title, W / 2, H * 0.3, S * 0.045, '#a5b4fc', 700);
+    const n = doneInfo.stars;
+    const shown = Math.min(n, 10);
+    const size = S * 0.08;
+    ctx.font = `${Math.round(size)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    for (let i = 0; i < shown; i++) ctx.fillText('⭐', W / 2 + (i - (shown - 1) / 2) * size * 1.15, H * 0.46);
+    txt(n ? `Bu oyunda ${n} ulduz qazandın` : 'Bu dəfə ulduz yoxdur, növbəti dəfə alınacaq', W / 2, H * 0.58, S * 0.05, '#fde68a', 800);
+    txt(`Bu gün cəmi: ${doneInfo.today} ulduz`, W / 2, H * 0.67, S * 0.04, '#cbd5e1', 600);
+    txt('İndi fasilə vaxtıdır 🧃', W / 2, H * 0.82, S * 0.05, '#c4b5fd', 800);
+  }
+
+  // The child picks the game by holding a hand over one of three pictures.
+  function drawChoose(dt) {
+    const S = Math.min(W, H);
+    ctx.fillStyle = '#0b1026';
+    ctx.fillRect(0, 0, W, H);
+    txt('Nə oynayaq?', W / 2, H * 0.1, S * 0.08, '#f8fafc', 900);
+    const land = W >= H * 1.1;
+    let picked = null;
+    choice.forEach((c, i) => {
+      let tw, th, cx, cy;
+      if (land) { tw = W * 0.28; th = Math.min(tw * 0.85, H * 0.62); cx = W * (0.2 + 0.3 * i); cy = H * 0.57; }
+      else { th = H * 0.24; tw = Math.min(W * 0.84, th * 1.6); cx = W / 2; cy = H * (0.31 + 0.27 * i); }
+      const x = cx - tw / 2;
+      const y = cy - th / 2;
+      const lvl = liveInput.hit(cx, cy, Math.min(tw, th) * 0.42).level;
+      c.hold = lvl > 0.45 ? c.hold + dt : Math.max(0, c.hold - dt * 1.5);
+      const k = Math.min(1, c.hold / 1.2);
+      box(x - 6, y - 6, tw + 12, th + 12, S * 0.035, k > 0 ? `rgba(250, 204, 21, ${0.3 + k * 0.7})` : 'rgba(255,255,255,0.08)');
+      box(x, y, tw, th, S * 0.03, '#1e293b');
+      if (c.p.cv.width) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(x, y, tw, th * 0.78, [S * 0.03, S * 0.03, 0, 0]);
+        ctx.clip();
+        ctx.drawImage(c.p.cv, x, y, tw, th * 0.78);
+        ctx.restore();
+      }
+      txt(c.p.def.title, cx, y + th * 0.89, Math.min(tw * 0.08, th * 0.1), '#f8fafc');
+      box(x, y + th * 0.78 - 6, tw * k, 6, 3, '#facc15');
+      if (c.hold >= 1.2) picked = c.p.def;
+    });
+    if (picked) play(picked, true);
   }
 
   let last = performance.now();
@@ -415,14 +600,25 @@
     Motion.update(dt);
 
     if (mode === 'play' && game) {
-      game.update(dt, liveInput);
+      if (intro > 0) intro -= dt;
+      else {
+        game.update(dt, liveInput);
+        elapsed += dt;
+      }
       const behind = isMirror() && Motion.drawVideo(ctx, W, H, true);
       Games.setOverlay(behind);
       game.draw(ctx);
       Games.setOverlay(false);
       if (settings.debug) Motion.drawDebug(ctx, W, H);
+      if (intro > 0) drawIntro();
+      else if (limit) drawTimer();
       const t = game.hud();
       if (hudText.textContent !== t) hudText.textContent = t;
+      if (limit && elapsed >= limit) endSession();
+    } else if (mode === 'choose') {
+      drawChoose(dt);
+    } else if (mode === 'done') {
+      drawDone();
     } else if (mode === 'calibrate') {
       drawCalibrationStage();
       drawCalView();

@@ -42,6 +42,12 @@
     <button id="fullscreen" class="btn" type="button">Tam ekran</button>
   </div>
 
+  <div class="tools-bar">
+    <button id="openChoose" class="btn" type="button">Uşaq seçsin</button>
+    <button id="openReport" class="btn" type="button">Seans hesabatı</button>
+    <button id="openGuide" class="btn" type="button">Valideyn üçün</button>
+  </div>
+
   <section class="games" id="gameList" aria-label="Oyunlar"></section>
 
   <footer class="footer">
@@ -64,6 +70,18 @@
       <small>Uşaq yüngül hərəkət edəndə görüntü reaksiya vermirsə, artırın. Heç kim yoxdursa və görüntü öz-özünə reaksiya verirsə, azaldın.</small>
     </label>
 
+    <label class="field">
+      <span>Seans müddəti</span>
+      <select id="sessionLen">
+        <option value="0">Məhdudiyyətsiz</option>
+        <option value="2">2 dəqiqə</option>
+        <option value="3">3 dəqiqə</option>
+        <option value="5">5 dəqiqə</option>
+        <option value="10">10 dəqiqə</option>
+      </select>
+      <small>Vaxt bitməyə yaxın ekranda geri sayım görünür, sonra oyun özü dayanır. Uşaq bitişi əvvəlcədən görür və keçid asan olur.</small>
+    </label>
+
     <label class="toggle"><input id="soundOn" type="checkbox" checked> <span>Səs effektləri</span></label>
     <label class="toggle"><input id="calmOn" type="checkbox"> <span>Sakit rejim</span></label>
     <small class="hint">Səs və partlayış effektləri azalır. Səsə və işığa həssas uşaqlar üçündür.</small>
@@ -73,6 +91,56 @@
       <button id="openCalibrate" class="btn primary" type="button">Proyeksiyanı kalibrlə</button>
       <button id="closeSettings" class="btn" type="button">Bağla</button>
     </div>
+  </div>
+</section>
+
+<section id="report" class="screen overlay hidden" aria-labelledby="reportTitle">
+  <div class="panel wide">
+    <h2 id="reportTitle">Seans hesabatı</h2>
+    <label class="field">
+      <span>Uşağın adı</span>
+      <input id="childName" type="text" maxlength="40" autocomplete="off" placeholder="Məsələn, Murad">
+      <small>Ad yazılanda yeni seanslar bu adla qeyd olunur və hesabat yalnız bu uşağı göstərir. Boş qalsa, hamısı görünür. Məlumat yalnız bu cihazda saxlanır.</small>
+    </label>
+    <div id="reportBody"></div>
+    <div class="row no-print">
+      <button id="reportCsv" class="btn primary" type="button">Excel üçün yüklə</button>
+      <button id="reportPrint" class="btn" type="button">Çap et</button>
+      <button id="reportClear" class="btn danger" type="button">Sil</button>
+      <button id="closeReport" class="btn" type="button">Bağla</button>
+    </div>
+  </div>
+</section>
+
+<section id="guide" class="screen overlay hidden" aria-labelledby="guideTitle">
+  <div class="panel wide guide">
+    <h2 id="guideTitle">Evdə necə oynamalı</h2>
+    <p>Bu oyunlar terapevtin işini əvəz etmir. Onlar mərkəzdə öyrənilənləri evdə qısa, gündəlik məşqlərlə davam etdirmək üçündür.</p>
+    <h3>Hazırlıq</h3>
+    <ul>
+      <li>Telefonu və ya planşeti uşağın boyu səviyyəsində, 1,5–2 metr aralı qoyun və <b>Güzgü</b> rejimini seçin.</li>
+      <li>Otaq işıqlı olsun, uşağın arxasında pəncərə olmasın, yoxsa kamera onu pis görür.</li>
+      <li>Səsə və ya işığa həssas uşaq üçün Ayarlarda <b>Sakit rejim</b>i açın.</li>
+    </ul>
+    <h3>Oyun zamanı</h3>
+    <ul>
+      <li>Seans qısa olsun: 3–5 dəqiqə. Ayarlarda müddəti seçsəniz, oyun özü dayanır və uşaq sonunu əvvəlcədən görür.</li>
+      <li>Uşağın yanında olun. Alınan hər hərəkətdən dərhal sonra nəyi düz etdiyini deyin: “Qırmızını tapdın!” Bu, sadəcə “afərin” deməkdən daha çox işə yarayır.</li>
+      <li>Uşaq çətinlik çəkəndə tələsməyin. 5–7 saniyədən sonra oyun düzgün cavabı özü işıqlandırır. Yalnız bundan sonra əlinizlə göstərin.</li>
+      <li>Səhvə görə danlamayın. Səhv seçilən obyekt sadəcə titrəyir, bu kifayətdir.</li>
+      <li>Asan oyunla başlayın, çətinini ortaya qoyun, sonda yenə uşağın sevdiyi oyunu verin.</li>
+    </ul>
+    <h3>Nə vaxt dayanmalı</h3>
+    <ul>
+      <li>Uşaq yorulubsa, əsəbiləşibsə və ya ağlayırsa, oyunu sakitcə bitirin. Yaxşı bitən qısa seans uzun və gərgin seansdan faydalıdır.</li>
+      <li>Günlük ekran vaxtına bu oyunları da daxil edin. Hərəkətli olsalar da, yenə ekran qarşısında keçən vaxtdır.</li>
+    </ul>
+    <h3>Terapevtlə əlaqə</h3>
+    <ul>
+      <li>Hər seansın nəticəsi <b>Seans hesabatı</b>nda qalır. Həftədə bir dəfə terapevtə göstərin və ya Excel faylını göndərin.</li>
+      <li>Hansı oyunun uşağınıza uyğun olduğunu terapevtdən soruşun. Hər oyunun kartında onun hansı metoda əsaslandığı yazılıb.</li>
+    </ul>
+    <div class="row"><button id="closeGuide" class="btn primary" type="button">Aydındır</button></div>
   </div>
 </section>
 
@@ -97,6 +165,7 @@
 <script src="motion.js"></script>
 <script src="sound.js"></script>
 <script src="games.js"></script>
+<script src="report.js"></script>
 <script src="app.js"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>

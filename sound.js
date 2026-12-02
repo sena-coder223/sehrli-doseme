@@ -72,6 +72,16 @@ const Sound = (() => {
     setSilent(v) { silent = !!v; },
     setCalm(v) { level = v ? 0.18 : 0.45; if (master) master.gain.value = level; },
     isEnabled: () => enabled,
+    say(text) {
+      if (!enabled || silent || !window.speechSynthesis) return;
+      const voices = speechSynthesis.getVoices();
+      const v = voices.find(x => /^az/i.test(x.lang)) || voices.find(x => /^tr/i.test(x.lang));
+      const u = new SpeechSynthesisUtterance(text);
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'az-AZ';
+      u.rate = 0.85;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    },
     pop() {
       if (!allow(70)) return;
       noise(0.08, { vol: 0.35, freq: 1800, q: 0.8 });

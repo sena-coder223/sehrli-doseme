@@ -14,19 +14,53 @@ Proyektor və veb-kamera ilə döşəməni və ya divarı interaktiv oyun sahəs
 - **Musiqi pilləsi** — səkkiz rəngli pillə, hər birinin öz notu.
 - **Gizli şəkil** — hərəkətlə örtük silinir, altındakı şəkil açılır.
 - **Futbol** — topu vurub qapılardan birinə salmaq.
+- **Məni təkrarla** — qısa nümunədən sonra uşaq hərəkəti təkrarlayır.
+- **Heykəl** — musiqidə rəqs, susanda hərəkətsiz durmaq.
+- **Hekayələr** — gündəlik vəziyyətlər haqqında şəkilli qısa hekayələr.
+- **Addım-addım** — əl yuma, diş fırçalama, geyinmə addımları.
+- **Növbə ilə** — iki uşaq üçün növbəli və birgə oyun.
+- **Seçim kartları** — su, yemək, oyun, fasilə, tualet, kömək; söz səslənir.
+
+## Seans alətləri
+
+- **İndi → Sonra kartı** — hər oyundan əvvəl 3 saniyə göstərilir: indi hansı oyun, sonra fasilə.
+- **Seans müddəti** — Ayarlarda 2–10 dəqiqə. Son 10 saniyədə geri sayım görünür, sonra oyun özü bitir.
+- **Bitiş ekranı** — qazanılan ulduzlar və günün cəmi.
+- **Uşaq seçsin** — ekranda üç oyun, uşaq əlini birinin üstündə saxlayaraq seçir.
+- **Seans hesabatı** — hər oyun üçün tarix, müddət, uğurlu və səhv cavablar, ipucu sayı, dəqiqlik, AAC kartları və s. Son 7 günün ulduz qrafiki, Excel üçün CSV, çap. Məlumat yalnız cihazda saxlanır.
+- **Valideyn üçün** — evdə oyunun qaydası.
+- **Sakit rejim** — az səs, az vizual effekt.
 
 ## Terapevtik əsas
 
 Oyunlar özləri təsdiqlənmiş terapiya protokolu deyil. Onlar beynəlxalq dəlil bazasında olan praktikaların prinsipləri ilə qurulub və mütəxəssisin apardığı seansda alət kimi istifadə üçündür. Əsas mənbə NCAEP-in 2020 icmalıdır (Steinbrenner və b., UNC): 972 tədqiqat əsasında autizmli uşaqlar üçün 28 sübuta əsaslanan praktika.
 
-| Oyun | Praktika (NCAEP 2020) | Oyunda necə tətbiq olunur |
-|---|---|---|
-| Balıq gölü, Rəngli izlər, Sabun köpükləri | Sensory Integration® | Bütün bədənlə sensor-motor oyun, səbəb–nəticə əlaqəsi |
-| Rəngli şarlar, Futbol | Exercise and Movement | İri motorika, göz–əl və göz–ayaq koordinasiyası |
-| Ulduz say | Visual Supports, Reinforcement | Rəqəm və söz vizual göstərilir, hər səviyyədən sonra mükafat |
-| Rəngi tap, Fiqurlar | Discrete Trial Training, Prompting, Time Delay | Qısa təlimat → cavab → mükafat. 5 saniyə düzgün cavab olmasa, düzgün obyektlər parıldayır (ipucu). Səhv cavab cəzalandırılmır |
-| Musiqi pilləsi | Music-Mediated Intervention | Hərəkətlə not çalmaq, səs–hərəkət əlaqəsi |
-| Gizli şəkil | Exercise and Movement, Reinforcement | Davamlı hərəkət, açılan şəkil mükafat rolunu oynayır |
+| Praktika (NCAEP 2020) | Harada |
+|---|---|
+| Sensory Integration® | Balıq gölü, Rəngli izlər, Sabun köpükləri, Sakit rejim |
+| Exercise and Movement | Rəngli şarlar, Futbol, Gizli şəkil |
+| Discrete Trial Training | Rəngi tap, Fiqurlar: qısa təlimat → cavab → mükafat |
+| Prompting | Rəngi tap, Fiqurlar, Addım-addım, Məni təkrarla: cavab gecikəndə düzgün obyekt işıqlanır |
+| Time Delay | İpucu dərhal yox, 5–7 saniyə gözlədikdən sonra verilir |
+| Behavioral Momentum | Rəngi tap, Fiqurlar: iki asan raund, sonra bir çətin |
+| Reinforcement | Ulduzlar, bayram effektləri, Gizli şəkildə açılan şəkil |
+| Differential Reinforcement | Heykəl: ulduzu yalnız hərəkətsiz durmaq qazandırır |
+| Visual Supports | Ulduz say, İndi → Sonra kartı, geri sayım |
+| Antecedent-Based Intervention | İndi → Sonra kartı, bitişdən əvvəl xəbərdarlıq |
+| Modeling | Məni təkrarla: personaj hərəkəti uşaqla eyni vaxtda göstərir |
+| Video Modeling | Məni təkrarla: əvvəlcə video kimi nümunə |
+| Social Narratives | Hekayələr |
+| Task Analysis | Addım-addım |
+| Peer-Based Instruction | Növbə ilə: birgə tapşırıq |
+| Social Skills Training | Növbə ilə: növbə gözləmək |
+| Augmentative and Alternative Communication | Seçim kartları |
+| Naturalistic Intervention | Uşaq seçsin |
+| Self-Management | Bitiş ekranı və son 7 günün ulduz qrafiki |
+| Parent-Implemented Intervention | Valideyn üçün bələdçi, Güzgü rejimi |
+| Music-Mediated Intervention | Musiqi pilləsi, Heykəl |
+| Technology-Aided Instruction | Bütün tətbiq |
+
+Cəmi 22 praktika. Qalan 6-sı (FBA, Extinction, Response Interruption/Redirection, Functional Communication Training, Cognitive Behavioral Strategies, Direct Instruction) mütəxəssisin özünün apardığı prosedurlardır və oyuna salınmır.
 
 **Sakit rejim** səs həcmini və vizual effektləri azaldır. Sensor həssaslığı olan uşaqlar üçün stimulun dozasını tənzimləmək sensor inteqrasiya yanaşmasının əsas prinsiplərindəndir.
 
