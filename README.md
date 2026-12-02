@@ -29,12 +29,15 @@ Proyektor və veb-kamera ilə döşəməni və ya divarı interaktiv oyun sahəs
 - **Bitiş ekranı** — qazanılan ulduzlar və günün cəmi.
 - **Uşaq seçsin** — ekranda üç oyun, uşaq əlini birinin üstündə saxlayaraq seçir.
 - **Seans hesabatı** — hər oyun üçün tarix, müddət, uğurlu və səhv cavablar, ipucu sayı, dəqiqlik, AAC kartları və s. Son 7 günün ulduz qrafiki, Excel üçün CSV, çap. Məlumat yalnız cihazda saxlanır.
+- **İstifadə təlimatı** — avadanlıq, qurulum, kalibrləmə, hər oyunda böyüyün rolu, hesabatın oxunması, problemlərin həlli.
 - **Valideyn üçün** — evdə oyunun qaydası.
 - **Sakit rejim** — az səs, az vizual effekt.
 
 ## Mütəxəssis rejimi
 
 Loqoya 5 dəfə toxunanda açılır, valideyn menyusunda görünmür.
+
+**Mütəxəssis təlimatı** paneldən açılır: seansa hazırlıq, mənimsəmə meyarları, hər oyunda nəyin ölçüldüyü, hər alətin addım-addım istifadəsi və qiymətləndirilməsi, nümunə seans planı.
 
 - **Fasilə kartı (FCT)** — hər oyunun küncündə kart. Uşaq onu seçəndə oyun dayanır, seçilmiş müddətdə fasilə ekranı göstərilir, sonra oyun davam edir. Seçim kartlarındakı “Fasilə” də eyni işləyir.
 - **Yönləndir (RIR)** — oyun zamanı düymə və ya Y hərfi. Ekrana qısa tapşırıq çıxır (topu tutmaq), nəticə hesabata yazılır.

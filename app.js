@@ -4,8 +4,8 @@
 
   const stage = $('stage');
   const ctx = stage.getContext('2d');
-  const screens = { menu: $('menu'), settings: $('settings'), calibrate: $('calibrate'), report: $('report'), guide: $('guide'), pro: $('pro') };
-  const OVERLAYS = ['settings', 'report', 'guide', 'pro'];
+  const screens = { menu: $('menu'), settings: $('settings'), calibrate: $('calibrate'), report: $('report'), guide: $('guide'), pro: $('pro'), manual: $('manual'), proGuide: $('proGuide') };
+  const OVERLAYS = ['settings', 'report', 'guide', 'pro', 'manual', 'proGuide'];
   const hud = $('hud');
   const hudText = $('hudText');
 
@@ -529,6 +529,10 @@
     $('closeReport').addEventListener('click', () => show('menu'));
     $('openGuide').addEventListener('click', () => show('guide'));
     $('closeGuide').addEventListener('click', () => show('menu'));
+    $('openManual').addEventListener('click', () => show('manual'));
+    $('closeManual').addEventListener('click', () => show('menu'));
+    $('openProGuide').addEventListener('click', () => show('proGuide'));
+    $('closeProGuide').addEventListener('click', () => show('pro'));
     $('childName').addEventListener('input', e => {
       settings.child = e.target.value.trim();
       save();

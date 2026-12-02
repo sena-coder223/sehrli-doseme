@@ -45,6 +45,7 @@
   <div class="tools-bar">
     <button id="openChoose" class="btn" type="button">Uşaq seçsin</button>
     <button id="openReport" class="btn" type="button">Seans hesabatı</button>
+    <button id="openManual" class="btn" type="button">İstifadə təlimatı</button>
     <button id="openGuide" class="btn" type="button">Valideyn üçün</button>
   </div>
 
@@ -148,6 +149,7 @@
   <div class="panel wide">
     <h2 id="proTitle">Mütəxəssis rejimi</h2>
     <p class="note">Bu bölmə yalnız loqoya 5 dəfə toxunanda açılır. Valideyn menyusunda görünmür.</p>
+    <button id="openProGuide" class="btn primary" type="button">Mütəxəssis təlimatı: nə etməli, necə qiymətləndirməli</button>
     <label class="field">
       <span>Uşağın adı</span>
       <input id="proChild" type="text" maxlength="40" autocomplete="off" placeholder="Məsələn, Murad">
@@ -238,6 +240,265 @@
       <button id="proSettings" class="btn" type="button">Ayarlar</button>
       <button id="closePro" class="btn primary" type="button">Bağla</button>
     </div>
+  </div>
+</section>
+
+<section id="manual" class="screen overlay hidden" aria-labelledby="manualTitle">
+  <div class="panel wide guide">
+    <h2 id="manualTitle">İstifadə təlimatı</h2>
+    <p>Bu təlimat tətbiqi ilk dəfə quran və hər gün işlədən şəxs üçündür. Bölmənin adına toxunanda içi açılır.</p>
+
+    <details class="acc" open>
+      <summary>1. Nə lazımdır</summary>
+      <p>Tətbiq iki rejimdə işləyir. Hansını seçəcəyiniz əlinizdəki avadanlıqdan asılıdır.</p>
+      <ul>
+        <li><b>Güzgü rejimi</b> — telefon, planşet və ya ön kamerası olan noutbuk kifayətdir. Telefonu kabel və ya Smart TV vasitəsilə televizora qoşsanız, uşaq özünü böyük ekranda görür.</li>
+        <li><b>Proyektor rejimi</b> — proyektor, kamera (telefonun arxa kamerası və ya USB veb-kamera) və onları işlədən telefon ya kompüter. Görüntü döşəməyə və ya divara salınır, uşaq onun üstündə oynayır.</li>
+        <li>İnternet yalnız saytı ilk dəfə açmaq üçün lazımdır. Sonra tətbiq telefonda yadda qalır. Brauzer menyusundan “Ana ekrana əlavə et” seçsəniz, adi tətbiq kimi ikonla açılır.</li>
+      </ul>
+    </details>
+
+    <details class="acc">
+      <summary>2. Güzgü rejimini qurmaq</summary>
+      <ol>
+        <li>Menyuda <b>Güzgü</b> düyməsini seçin.</li>
+        <li><b>Kameranı aç</b> düyməsinə basın və brauzer soruşanda kameraya icazə verin.</li>
+        <li>Cihazı uşağın sinə səviyyəsində, ondan 1,5–2 metr aralı qoyun. Uşaq ekranda başdan dizə qədər görünməlidir.</li>
+        <li>Otaq işıqlı olsun. Uşağın arxasında pəncərə və ya parlaq lampa olmasın, yoxsa kamera onu qaranlıq görür.</li>
+        <li><b>Tam ekran</b> düyməsinə basın və oyunu seçin.</li>
+      </ol>
+      <p>Bu rejimdə kalibrləmə lazım deyil.</p>
+    </details>
+
+    <details class="acc">
+      <summary>3. Proyektor rejimini qurmaq və kalibrləmək</summary>
+      <ol>
+        <li>Proyektoru tavana və ya hündür ştativə bərkidin, görüntünü döşəməyə salın. Divar üçün proyektoru qarşıya qoymaq kifayətdir.</li>
+        <li>Kameranı proyeksiyanın hamısını görəcək yerə qoyun. Ən yaxşı yer proyektorun yanıdır və eyni istiqamətə baxmalıdır.</li>
+        <li>Menyuda <b>Proyektor</b> rejimini seçin, sonra <b>Kameranı aç</b>.</li>
+        <li><b>Ayarlar → Proyeksiyanı kalibrlə</b>. Proyeksiyanın dörd küncündə 1, 2, 3, 4 rəqəmli sarı işarələr çıxacaq.</li>
+        <li>Aşağıdakı kiçik kamera görüntüsündə həmin işarələri tapın. Mavi 1, 2, 3, 4 nöqtələrini barmağınızla çəkib uyğun işarənin üstünə qoyun.</li>
+        <li>Görüntü güzgü kimi tərsdirsə, <b>Güzgü</b> düyməsinə basın. Sonra <b>Yadda saxla</b>.</li>
+        <li>Yoxlayın: Ayarlarda <b>Hərəkət xəritəsini göstər</b> seçimini açın, proyeksiyanın üstündə əlinizi yelləyin. Rəngli izlər əlinizin altında çıxmalıdır.</li>
+      </ol>
+      <p>Proyektor və ya kamera yerindən tərpənsə, kalibrləməni təkrarlayın.</p>
+    </details>
+
+    <details class="acc">
+      <summary>4. Həssaslığı ayarlamaq</summary>
+      <ul>
+        <li>Uşaq əlini obyektin üstünə gətirir, amma oyun reaksiya vermir: <b>Ayarlar → Həssaslıq</b> dəyərini artırın.</li>
+        <li>Heç kim tərpənmir, amma şarlar öz-özünə partlayır: həssaslığı azaldın. Səbəb çox vaxt titrəyən işıq, pərdə və ya ekranın özünün kamerada görünməsidir.</li>
+        <li>Əksər otaqlarda 40–60 arası yaxşı işləyir.</li>
+      </ul>
+    </details>
+
+    <details class="acc">
+      <summary>5. Oyunu başlatmaq və dayandırmaq</summary>
+      <ol>
+        <li>Menyuda oyunun şəklinə toxunun.</li>
+        <li>Əvvəlcə 3 saniyəlik <b>İndi → Sonra</b> kartı çıxır: uşaq hansı oyunun başladığını və ondan sonra fasilə olacağını görür.</li>
+        <li>Menyuya qayıtmaq üçün yuxarıdakı <b>← Menyu</b> düyməsinə basın, klaviatura varsa <b>Esc</b> düyməsi də işləyir.</li>
+        <li>Ayarlarda <b>Seans müddəti</b> seçilibsə, vaxt bitəndə oyun özü dayanır və bitiş ekranında uşağın ulduzları göstərilir.</li>
+        <li><b>Uşaq seçsin</b> düyməsi ekranda üç oyun göstərir. Uşaq əlini birinin üstündə saxlayaraq özü seçir.</li>
+      </ol>
+      <p>Kamera bağlı olanda oyunu ekrana toxunaraq və ya siçanla sınamaq olar. Bu, uşaqdan əvvəl oyunu özünüz öyrənmək üçün rahatdır.</p>
+    </details>
+
+    <details class="acc">
+      <summary>6. Oyunlar və böyüyün rolu</summary>
+      <dl class="games-dl">
+        <dt>Balıq gölü</dt><dd>Uşaq suya yaxınlaşanda balıqlar qaçır, dalğalar yaranır. Qayda yoxdur. Sizin işiniz: uşağın nə etdiyini sözlə deyin: “Balıqlar qaçdı!”</dd>
+        <dt>Rəngli şarlar</dt><dd>Qalxan şarlara toxunub partlatmaq. Partlayan şarın rəngini adlandırın, uşaq təkrar etsin.</dd>
+        <dt>Ulduz say</dt><dd>Ekrandakı bütün ulduzları yığmaq, sonda say göstərilir. Uşaqla birlikdə yüksək səslə sayın.</dd>
+        <dt>Rəngli izlər</dt><dd>Hərəkət rəngli iz buraxır. Sakitləşmək və ya isinmək üçündür. Yavaş və sürətli hərəkəti göstərib uşağa təqlid etdirin.</dd>
+        <dt>Sabun köpükləri</dt><dd>Yavaş qalxan köpükləri partlatmaq. Sakit oyundur, seansın sonu üçün uyğundur.</dd>
+        <dt>Rəngi tap</dt><dd>Yuxarıda yazılan rəngdəki dairələri tapmaq. 5 saniyə düz cavab olmasa, düzgün dairələr sarı halqa ilə işıqlanır. Halqa çıxmamış kömək etməyin.</dd>
+        <dt>Fiqurlar</dt><dd>Adı çəkilən fiquru tapmaq. Qaydası “Rəngi tap” ilə eynidir.</dd>
+        <dt>Musiqi pilləsi</dt><dd>Hər pillə öz notunu çalır. Sadə ritmi əvvəl siz çalın, sonra uşaq təkrar etsin.</dd>
+        <dt>Gizli şəkil</dt><dd>Hərəkət etdikcə boz örtük silinir. Şəkil açılanda nə olduğunu birlikdə adlandırın.</dd>
+        <dt>Futbol</dt><dd>Topu vurub qapıya salmaq. İki uşaq olanda hər biri bir qapını qoruya bilər.</dd>
+        <dt>Məni təkrarla</dt><dd>Əvvəl personaj hərəkəti göstərir, sonra uşaq onu təkrarlayır. Güzgü rejimində oynayın. Uşaq çaşanda yanında dayanıb hərəkəti onunla birlikdə edin.</dd>
+        <dt>Heykəl</dt><dd>Musiqi çalanda rəqs, susanda donmaq. Ulduzu yalnız dayanmaq qazandırır. Musiqi kəsiləndə əvvəl siz də donun, uşaq sizə baxıb öyrənir.</dd>
+        <dt>Hekayələr</dt><dd>Gündəlik vəziyyətlər haqqında şəkilli hekayələr. Səhifəni çevirmək üçün əli oxun üstündə saxlamaq lazımdır. Hər səhifəni yüksək səslə oxuyun.</dd>
+        <dt>Addım-addım</dt><dd>Əl yuma, diş fırçalama və geyinmənin addımları daşların üstündədir. Uşaq növbəti daşa basır. Oyundan sonra həmin işi həqiqətən birlikdə edin.</dd>
+        <dt>Növbə ilə</dt><dd>İki uşaq üçündür. Ekranın yarısı birinin, yarısı o birinin sahəsidir. Kimin növbəsi olduğunu “indi sən” deyib göstərin.</dd>
+        <dt>Seçim kartları</dt><dd>Su, yemək, oyun, fasilə, tualet, kömək. Uşaq kartı seçəndə söz səslənir. Uşaq istəyini bildirəndə onu mümkün qədər tez yerinə yetirin, yoxsa kartın mənası itir.</dd>
+        <dt>Nəfəs al</dt><dd>Uşaq əvvəl necə hiss etdiyini seçir, dairə ilə birlikdə beş dəfə nəfəs alır, sonra yenidən seçir. Dairə böyüyəndə siz də nəfəs alın, kiçiləndə buraxın.</dd>
+      </dl>
+    </details>
+
+    <details class="acc">
+      <summary>7. Seans hesabatı</summary>
+      <ol>
+        <li>Menyuda <b>Seans hesabatı</b> düyməsinə basın və uşağın adını yazın. Bundan sonrakı bütün oyunlar bu adla qeyd olunur.</li>
+        <li>Başqa uşağa keçəndə adı dəyişin. Ad boş qalsa, hesabat bütün seansları göstərir.</li>
+        <li><b>Excel üçün yüklə</b> bütün seansları fayla yazır. <b>Çap et</b> hesabatı kağıza və ya PDF-ə çıxarır.</li>
+      </ol>
+      <p>Sütunların mənası:</p>
+      <ul>
+        <li><b>Uğurlu</b> — düz tapılan obyekt, vurulan qol, tamamlanan addım və s. Bitiş ekranındakı ulduz sayı da budur.</li>
+        <li><b>Səhv</b> — yanlış obyektə toxunmaq, növbəni gözləməmək, “Heykəl”də donmamaq.</li>
+        <li><b>İpucu</b> — oyunun düzgün cavabı neçə dəfə özü göstərdiyi.</li>
+        <li><b>Dəqiqlik</b> — uğurlu cavabların uğurlu və səhv cavabların cəminə nisbəti. Səhv sayılmayan oyunlarda göstərilmir.</li>
+        <li><b>Qeyd</b> — hansı kart seçilib, hansı addım tamamlanıb, uşağın hiss seçimi və s.</li>
+      </ul>
+      <p>Məlumat yalnız bu cihazda saxlanır. Brauzerin tarixçəsini təmizləsəniz və ya başqa telefona keçsəniz silinir, ona görə həftədə bir dəfə Excel faylını yükləyin.</p>
+    </details>
+
+    <details class="acc">
+      <summary>8. Problem olanda</summary>
+      <dl class="games-dl">
+        <dt>Kamera açılmır</dt><dd>Brauzerin ünvan sətrindəki kilid işarəsinə toxunun və kameraya icazə verin. Kamera başqa tətbiqdə (WhatsApp zəngi, Zoom) açıqdırsa, onu bağlayın.</dd>
+        <dt>Yanlış kamera açılır</dt><dd>Ayarlar → Kamera siyahısından lazım olanı seçin.</dd>
+        <dt>Oyun öz-özünə reaksiya verir</dt><dd>Həssaslığı azaldın. Kamerada titrəyən işıq, pərdə, televizor və ya proyeksiyanın özü görünürsə, kameranın yerini dəyişin.</dd>
+        <dt>Toxunuş başqa yerdə qeydə alınır</dt><dd>Proyektor rejimində kalibrləməni təkrarlayın.</dd>
+        <dt>Səs yoxdur</dt><dd>Telefonun səssiz rejimini söndürün, Ayarlarda “Səs effektləri”nin açıq olduğunu yoxlayın. iPhone-da səs ekrana ilk toxunuşdan sonra işə düşür.</dd>
+        <dt>Kartdakı söz türk ləhcəsində oxunur</dt><dd>Telefonda Azərbaycan dilində səs yoxdursa, tətbiq ən yaxın səsi seçir. Sözü siz də yüksək səslə deyin.</dd>
+        <dt>Ekran sönür</dt><dd>Tətbiq oyun zamanı ekranı açıq saxlamağa çalışır. Bəzi telefonlarda bunu enerji qənaəti rejimi bloklayır, onu söndürün.</dd>
+      </dl>
+    </details>
+
+    <details class="acc">
+      <summary>9. Məxfilik</summary>
+      <p>Kamera görüntüsü yalnız cihazın özündə emal olunur. Video heç yerə göndərilmir, yazılmır və saxlanmır. Hesabatlar və ABC qeydləri də yalnız bu cihazın yaddaşındadır.</p>
+    </details>
+
+    <div class="row"><button id="closeManual" class="btn primary" type="button">Bağla</button></div>
+  </div>
+</section>
+
+<section id="proGuide" class="screen overlay hidden" aria-labelledby="proGuideTitle">
+  <div class="panel wide guide">
+    <h2 id="proGuideTitle">Mütəxəssis təlimatı</h2>
+    <p>Tətbiq yalnız alətdir: tapşırığı göstərir, cavabları sayır və qeydləri saxlayır. Hədəfi seçmək, nəticəni şərh etmək və plana dəyişiklik etmək qərarı mütəxəssisindir. Aşağıdakı meyarlar praktikada geniş istifadə olunan nümunələrdir, uşağın fərdi planında dəyişə bilərsiniz.</p>
+
+    <details class="acc" open>
+      <summary>1. Hər seansdan əvvəl</summary>
+      <ol>
+        <li>Mütəxəssis panelində uşağın adını yazın. Hesabat və ABC qeydləri bu ada bağlanır.</li>
+        <li>Seansın 1–2 hədəfini əvvəlcədən seçin, məsələn: “4 əsas rəngi ayırd etmək”, “növbəni gözləmək”.</li>
+        <li>Lazım olan alətləri açın: Fasilə kartı, Yönləndir düyməsi, Ayarlarda seans müddəti.</li>
+        <li>Yeni hədəfdə əvvəlcə 2–3 seans ilkin ölçmə aparın: uşağa öyrətmədən necə cavab verdiyini qeyd edin. Sonrakı irəliləyiş bu nəticə ilə müqayisə olunur.</li>
+      </ol>
+    </details>
+
+    <details class="acc">
+      <summary>2. Nəticəni necə qiymətləndirmək</summary>
+      <p>Hesabatda hər seans üçün dörd göstərici var: uğurlu, səhv, ipucu və dəqiqlik. Onları birlikdə oxuyun.</p>
+      <ul>
+        <li><b>Dəqiqlik</b> = uğurlu ÷ (uğurlu + səhv). 10 uğurlu və 2 səhv cavab 83% deməkdir.</li>
+        <li><b>İpucu sayı</b> müstəqilliyi göstərir. Dəqiqlik yüksək, ipucu çoxdursa, uşaq hələ işıqlanan halqaya baxıb cavab verir.</li>
+        <li><b>Mənimsənib</b> saymaq üçün tez-tez istifadə olunan meyar: ardıcıl 2–3 seansda dəqiqlik 80% və yuxarı, ipucu 0–1. Bundan sonra yeni hədəfə keçin, köhnəni həftədə bir dəfə təkrarlayın.</li>
+        <li><b>İrəliləyiş yoxdur</b>: ardıcıl 3 seansda dəqiqlik 50%-dən aşağıdırsa və ya ipucu azalmırsa, tapşırığı asanlaşdırın, hədəfi kiçik hissələrə bölün və ya motivasiyanı yoxlayın: oyun uşağa maraqlıdırmı, yorğun deyilmi.</li>
+        <li>Bir seansın nəticəsinə görə qərar verməyin. Ən azı 3 seansın trendinə baxın. Excel faylında qrafik qurmaq rahatdır.</li>
+      </ul>
+    </details>
+
+    <details class="acc">
+      <summary>3. Hansı oyunda nə ölçülür</summary>
+      <div class="table-wrap measure">
+        <table>
+          <thead><tr><th>Oyun</th><th>Uğurlu</th><th>Səhv / ipucu</th><th>Nəyə baxmalı</th></tr></thead>
+          <tbody>
+            <tr><td data-label="Oyun">Rəngi tap, Fiqurlar</td><td data-label="Uğurlu">Düz obyekt</td><td data-label="Səhv / ipucu">Yanlış obyekt; 5 san sonra ipucu</td><td data-label="Nəyə baxmalı">Dəqiqlik və ipucu sayının azalması</td></tr>
+            <tr><td data-label="Oyun">Dərs rejimi</td><td data-label="Uğurlu">“Özün” mərhələsində düz cavab</td><td data-label="Səhv / ipucu">Səhv və ya 7 san cavabsız</td><td data-label="Nəyə baxmalı">Qeyd sütununda hər element ayrıca: “Mavi ✓ ×4, Sarı ✗ ×2”</td></tr>
+            <tr><td data-label="Oyun">Addım-addım</td><td data-label="Uğurlu">Tamamlanan addım və tapşırıq</td><td data-label="Səhv / ipucu">6 san sonra ipucu</td><td data-label="Nəyə baxmalı">Hansı addımda ipucu lazım olur</td></tr>
+            <tr><td data-label="Oyun">Məni təkrarla</td><td data-label="Uğurlu">Təkrarlanan hərəkət</td><td data-label="Səhv / ipucu">7 san sonra ipucu</td><td data-label="Nəyə baxmalı">Hansı hərəkətlər alınır (qeyd sütunu)</td></tr>
+            <tr><td data-label="Oyun">Heykəl</td><td data-label="Uğurlu">Musiqi susanda hərəkətsiz durmaq</td><td data-label="Səhv / ipucu">Donmamaq</td><td data-label="Nəyə baxmalı">Səhvlərin azalması, yəni özünü saxlamaq</td></tr>
+            <tr><td data-label="Oyun">Növbə ilə</td><td data-label="Uğurlu">Öz növbəsində hərəkət, birgə gül</td><td data-label="Səhv / ipucu">Növbəni gözləməmək</td><td data-label="Nəyə baxmalı">“növbəni gözləmədi” sayı</td></tr>
+            <tr><td data-label="Oyun">Seçim kartları</td><td data-label="Uğurlu">Seçilən kart</td><td data-label="Səhv / ipucu">—</td><td data-label="Nəyə baxmalı">Hansı istəklər və nə qədər tez-tez</td></tr>
+            <tr><td data-label="Oyun">Hekayələr</td><td data-label="Uğurlu">Sona qədər oxunan hekayə</td><td data-label="Səhv / ipucu">—</td><td data-label="Nəyə baxmalı">Hekayədən sonra həmin vəziyyətdə davranış (sizin müşahidəniz)</td></tr>
+            <tr><td data-label="Oyun">Nəfəs al</td><td data-label="Uğurlu">Tamamlanan nəfəs dövrü</td><td data-label="Səhv / ipucu">—</td><td data-label="Nəyə baxmalı">Hiss seçiminin əvvəl və sonra fərqi</td></tr>
+            <tr><td data-label="Oyun">Şarlar, Ulduz say, Köpüklər, Gizli şəkil, Futbol</td><td data-label="Uğurlu">Toxunuş, qol, açılan şəkil</td><td data-label="Səhv / ipucu">—</td><td data-label="Nəyə baxmalı">Aktivlik və diqqət müddəti; tədris hədəfi üçün deyil</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <details class="acc">
+      <summary>4. Fasilə kartı · FCT</summary>
+      <p><b>Nə vaxt:</b> uşaq tapşırıqdan qaçmaq üçün problem davranış göstərir. ABC qeydlərində “Qaçma” sütunu üstündürsə, bu alət uyğundur.</p>
+      <ol>
+        <li>Paneldə <b>Fasilə kartı</b>nı açın və fasilənin uzunluğunu seçin.</li>
+        <li>İlk seanslarda uşaq narahatlıq əlaməti göstərən kimi onun əlini yumşaqca karta yönəldin. Kart seçiləndə fasilə dərhal başlayır, sonra oyun davam edir.</li>
+        <li>Tədricən köməyi azaldın: əvvəl əlini yönəltmək, sonra karta işarə etmək, sonra sadəcə gözləmək.</li>
+        <li>Problem davranış baş verəndə nə edəcəyiniz uşağın fərdi davranış planında yazılmalıdır. Tətbiq yalnız kartla verilən fasiləni idarə edir.</li>
+      </ol>
+      <p><b>Qiymətləndirmə:</b> hesabatın qeyd sütununda “fasilə istədi” sayı artmalı, ABC qeydlərində problem davranış azalmalıdır. Uşaq kartı köməksiz və sabit istifadə edəndə fasiləni tədricən gecikdirməyə keçə bilərsiniz, məsələn: “Bir şar da partlat, sonra fasilə.” Bu mərhələni hələlik şifahi aparın, tətbiq hər istəyi dərhal yerinə yetirir.</p>
+    </details>
+
+    <details class="acc">
+      <summary>5. Yönləndir · RIR</summary>
+      <p><b>Nə vaxt:</b> təkrarlanan hərəkət (əl çırpma, fırlanma, səs təkrarı) oyuna və öyrənməyə mane olur.</p>
+      <ol>
+        <li>Paneldə <b>Yönləndir düyməsi</b>ni açın.</li>
+        <li>Davranış başlayan kimi, 2–3 saniyə gecikmədən, yuxarıdakı <b>Yönləndir</b> düyməsinə və ya klaviaturada <b>Y</b> hərfinə basın.</li>
+        <li>Ekranda hərəkət edən top çıxır. Uşağa “Topu tut!” deyin. Tutanda konkret tərifləyin: “Topu tutdun!”</li>
+        <li>Top 12 saniyə ərzində tutulmasa, tapşırıq bitir və oyun davam edir.</li>
+      </ol>
+      <p><b>Qiymətləndirmə:</b> hesabatda “yönləndirmə: alındı” və “alınmadı” sayları. Seanslar keçdikcə yönləndirməyə ehtiyac azalmalıdır. Davranışın özünü ABC qeydində “Təkrarlanan hərəkət” kimi yazın.</p>
+      <p><b>Diqqət:</b> özünə zərər verən davranışda tətbiqə güvənməyin, uşağın təhlükəsizliyini fiziki olaraq təmin edin.</p>
+    </details>
+
+    <details class="acc">
+      <summary>6. Dərs rejimi · Direct Instruction</summary>
+      <p><b>Nə vaxt:</b> yeni anlayışı öyrətmək lazımdır və uşaq “Rəngi tap” oyununda hələ təsadüfi cavab verir.</p>
+      <ol>
+        <li>Mövzunu (rənglər və ya fiqurlar) və addım sayını seçin. İlk dərs üçün 6 addım kifayətdir.</li>
+        <li><b>Göstər</b>: tətbiq elementi adlandırır. Uşağın ekrana baxdığından əmin olun.</li>
+        <li><b>Birlikdə</b>: düzgün element işıqlanır. Lazım olsa uşağın əlini yönəldin.</li>
+        <li><b>Özün</b>: heç bir ipucu yoxdur. Bu mərhələdə kömək etməyin, yalnız bu cavab qiymətləndirilir.</li>
+        <li>Səhv və ya 7 saniyə cavabsızlıq olanda tətbiq həmin elementi yenidən “Göstər” mərhələsindən keçirir. Səhvə şifahi reaksiya verməyin, düzəlişi tətbiqə buraxın.</li>
+      </ol>
+      <p><b>Qiymətləndirmə:</b> qeyd sütununda hər element ayrıca sayılır. Bir element ardıcıl 2 dərsdə 80% və yuxarıdırsa, onu “Rəngi tap” oyununda təbii şəraitdə yoxlayın. Hansısa element həmişə səhv gedirsə, onu oxşar olmayan elementlərlə ayrıca öyrədin.</p>
+    </details>
+
+    <details class="acc">
+      <summary>7. ABC qeydi · FBA</summary>
+      <p><b>Məqsəd:</b> problem davranışın nə üçün baş verdiyinə dair fərziyyə qurmaq.</p>
+      <ol>
+        <li>Davranış baş verən kimi, yaddaşda təzə ikən yazın. Oyun zamanı olubsa, seansdan dərhal sonra yazın.</li>
+        <li><b>A</b>: davranışdan bilavasitə əvvəl nə oldu. <b>B</b>: uşağın etdiyini görünən hərəkətlə yazın: “qışqırdı”, “əşyanı atdı”. “Əsəbiləşdi” kimi şərhlərdən qaçın. <b>C</b>: davranışdan dərhal sonra böyüklər nə etdi.</li>
+        <li><b>Qeyd</b> sahəsinə müddəti, 1–5 şkalası ilə intensivliyi və planda olan reaksiyanı yazın.</li>
+        <li>Mərkəzdə, evdə və bütün mütəxəssislər eyni cihazda qeyd aparsa, mənzərə daha dolğun olur.</li>
+      </ol>
+      <p><b>Qiymətləndirmə:</b> nəticə üçün adətən 1–2 həftəlik və ən azı 10–15 qeyd lazımdır. Bölgü qrafikində bir sütun aydın şəkildə üstündürsə, bu fərziyyədir:</p>
+      <ul>
+        <li><b>Diqqət</b> — davranışdan sonra uşağa diqqət verilir. Problem davranışa deyil, uyğun davranışa diqqət verməyi planlaşdırın.</li>
+        <li><b>Qaçma</b> — tapşırıq götürülür. Fasilə kartı (FCT) və tapşırığı asanlaşdırmaq uyğundur.</li>
+        <li><b>Əşya</b> — istədiyi əşyanı alır. Seçim kartları ilə istəməyi öyrədin.</li>
+        <li><b>Sensor</b> — heç nə dəyişmir, davranış özü xoş hiss verir. Yönləndir (RIR) və sensor oyunlar uyğundur.</li>
+      </ul>
+      <p>Qrafik fərziyyəni yalnız sayla göstərir. Valideynlə müsahibə və birbaşa müşahidə ilə təsdiqləmədən plan qurmayın.</p>
+      <p><b>Söndürmə (Extinction)</b> tətbiqə salınmayıb. Problem davranışa reaksiyanı kəsmək əvvəlcə davranışın güclənməsinə səbəb ola bilər. Bunu yalnız BCBA səviyyəli mütəxəssis fərdi plan əsasında tətbiq etməlidir.</p>
+    </details>
+
+    <details class="acc">
+      <summary>8. Nəfəs al · koqnitiv-davranış strategiyası</summary>
+      <p><b>Kimə:</b> sadə hiss sözlərini anlayan və şəkli seçə bilən uşaqlara, adətən 5 yaşdan yuxarı.</p>
+      <ol>
+        <li>Əvvəlcə uşaq sakit olanda öyrədin. Hər üzü göstərib adlandırın.</li>
+        <li>Nəfəs zamanı yanında oturun və dairə ilə birlikdə nəfəs alın.</li>
+        <li>Uşaq bacarığı sakit vaxtda mənimsəyəndən sonra gərgin anlarda da təklif edin: “Gəl nəfəs alaq.”</li>
+      </ol>
+      <p><b>Qiymətləndirmə:</b> hesabatda “hiss əvvəl: 4” və “hiss sonra: 2” kimi qeydlər. Uşaq hər dəfə eyni üzü seçirsə, şkalanı hələ anlamaya bilər, bunu ayrıca öyrədin. Ən dəyərli göstərici uşağın gərgin anda bu oyunu özü istəməsidir.</p>
+    </details>
+
+    <details class="acc">
+      <summary>9. Nümunə seans planı (20 dəqiqə)</summary>
+      <ol>
+        <li><b>2 dəq</b> — uşağın sevdiyi oyun: Rəngli şarlar və ya Futbol. Əlaqə qurmaq və isinmək üçün.</li>
+        <li><b>5 dəq</b> — əsas hədəf: Dərs rejimi, Rəngi tap və ya Addım-addım.</li>
+        <li><b>1 dəq</b> — fasilə.</li>
+        <li><b>5 dəq</b> — sosial bacarıq: Növbə ilə, Heykəl və ya Məni təkrarla.</li>
+        <li><b>3 dəq</b> — uşağın özü seçsin (“Uşaq seçsin” düyməsi).</li>
+        <li><b>2 dəq</b> — Nəfəs al və ya Sabun köpükləri ilə sakit bitiş.</li>
+        <li>Seansdan sonra ABC qeydlərini tamamlayın, həftənin sonunda hesabatı yükləyib valideynlə müzakirə edin.</li>
+      </ol>
+    </details>
+
+    <div class="row"><button id="closeProGuide" class="btn primary" type="button">Mütəxəssis panelinə qayıt</button></div>
   </div>
 </section>
 
