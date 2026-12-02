@@ -568,6 +568,25 @@ const Games = (() => {
 
   // Find-the-target game shared by the colour and shape variants: one
   // target is named, only matching items respond, wrong ones just wobble.
+  function shape(ctx, id, x, y, r) {
+    ctx.beginPath();
+    if (id === 'circle') ctx.arc(x, y, r, 0, TAU);
+    else if (id === 'square') ctx.rect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7);
+    else if (id === 'triangle') { ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.95, y + r * 0.75); ctx.lineTo(x - r * 0.95, y + r * 0.75); ctx.closePath(); }
+    else if (id === 'star') {
+      for (let i = 0; i < 10; i++) {
+        const rr = i % 2 ? r * 0.45 : r;
+        const a = (i * Math.PI) / 5 - Math.PI / 2;
+        ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+      }
+      ctx.closePath();
+    } else {
+      ctx.moveTo(x, y + r * 0.85);
+      ctx.bezierCurveTo(x - r * 1.4, y - r * 0.1, x - r * 0.6, y - r * 1.15, x, y - r * 0.45);
+      ctx.bezierCurveTo(x + r * 0.6, y - r * 1.15, x + r * 1.4, y - r * 0.1, x, y + r * 0.85);
+    }
+  }
+
   function hunt(kind) {
     const COLORS = [
       { name: 'Qırmızı rəngi', c: '#ef4444' }, { name: 'Sarı rəngi', c: '#facc15' },
@@ -587,25 +606,6 @@ const Games = (() => {
     let target = null;
     let items = [];
     const bits = [];
-
-    function shape(ctx, id, x, y, r) {
-      ctx.beginPath();
-      if (id === 'circle') ctx.arc(x, y, r, 0, TAU);
-      else if (id === 'square') ctx.rect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7);
-      else if (id === 'triangle') { ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.95, y + r * 0.75); ctx.lineTo(x - r * 0.95, y + r * 0.75); ctx.closePath(); }
-      else if (id === 'star') {
-        for (let i = 0; i < 10; i++) {
-          const rr = i % 2 ? r * 0.45 : r;
-          const a = (i * Math.PI) / 5 - Math.PI / 2;
-          ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
-        }
-        ctx.closePath();
-      } else {
-        ctx.moveTo(x, y + r * 0.85);
-        ctx.bezierCurveTo(x - r * 1.4, y - r * 0.1, x - r * 0.6, y - r * 1.15, x, y - r * 0.45);
-        ctx.bezierCurveTo(x + r * 0.6, y - r * 1.15, x + r * 1.4, y - r * 0.1, x, y + r * 0.85);
-      }
-    }
 
     function setup() {
       const pool = kind === 'color' ? COLORS : SHAPES;
@@ -1890,6 +1890,283 @@ const Games = (() => {
     };
   }
 
+  // Cognitive-behavioral strategy: the child rates the feeling, breathes along
+  // with the circle, then rates it again so the change is visible.
+  function breathe() {
+    const LEVELS = [
+      { n: 1, ch: '😌', word: 'Çox sakit', c: '#22c55e' },
+      { n: 2, ch: '🙂', word: 'Sakit', c: '#84cc16' },
+      { n: 3, ch: '😐', word: 'Belə-belə', c: '#eab308' },
+      { n: 4, ch: '😟', word: 'Narahat', c: '#f97316' },
+      { n: 5, ch: '😣', word: 'Çox əsəbi', c: '#ef4444' },
+    ];
+    const PHASES = [{ text: 'Nəfəs al', len: 4 }, { text: 'Saxla', len: 1.5 }, { text: 'Burax', len: 5 }];
+    const CYCLES = 5;
+    let w = 1, h = 1, S = 1, t = 0;
+    let stage = 'before', ph = 0, phT = 0, cycle = 0, before = 0, after = 0, endT = 0;
+    const holds = LEVELS.map(() => ({ hold: 0 }));
+
+    function slot(i) {
+      if (w >= h) return { x: w * (0.14 + i * 0.18), y: h * 0.56, r: Math.min(w * 0.075, h * 0.15) };
+      return { x: w / 2, y: h * (0.24 + i * 0.15), r: Math.min(w * 0.2, h * 0.06) };
+    }
+    function radius() {
+      const lo = S * 0.16;
+      const hi = S * 0.3;
+      const k = phT / PHASES[ph].len;
+      const ease = 0.5 - Math.cos(Math.PI * k) / 2;
+      if (ph === 0) return lo + (hi - lo) * ease;
+      if (ph === 1) return hi;
+      return hi - (hi - lo) * ease;
+    }
+    function choose(dt, input) {
+      for (let i = 0; i < LEVELS.length; i++) {
+        const s = slot(i);
+        if (!dwell(holds[i], input.hit(s.x, s.y, s.r).level, dt, 1)) continue;
+        holds.forEach(o => { o.hold = 0; });
+        Sound.chime(i);
+        return LEVELS[i].n;
+      }
+      return 0;
+    }
+
+    return {
+      resize(nw, nh) { w = nw; h = nh; S = Math.min(w, h); },
+      update(dt, input) {
+        t += dt;
+        if (stage === 'before') {
+          const n = choose(dt, input);
+          if (n) { before = n; track('note', `hiss əvvəl: ${n}`); stage = 'breath'; ph = 0; phT = 0; cycle = 0; Sound.soft(0); }
+        } else if (stage === 'breath') {
+          phT += dt;
+          if (phT >= PHASES[ph].len) {
+            phT = 0;
+            ph = (ph + 1) % PHASES.length;
+            if (ph === 0) {
+              cycle++;
+              track('ok');
+              if (cycle >= CYCLES) { stage = 'after'; return; }
+            }
+            Sound.soft(ph);
+          }
+        } else if (stage === 'after') {
+          const n = choose(dt, input);
+          if (n) { after = n; track('note', `hiss sonra: ${n}`); stage = 'end'; endT = 6; Sound.success(); }
+        } else {
+          endT -= dt;
+          if (endT <= 0) { stage = 'before'; before = 0; after = 0; }
+        }
+      },
+      draw(ctx) {
+        const g = ctx.createRadialGradient(w / 2, h / 2, S * 0.05, w / 2, h / 2, Math.max(w, h) * 0.7);
+        g.addColorStop(0, '#115e59');
+        g.addColorStop(1, '#042f2e');
+        bg(ctx, w, h, g);
+        if (stage === 'before' || stage === 'after') {
+          textLine(ctx, stage === 'before' ? 'İndi necəsən?' : 'Bəs indi?', w / 2, h * (w >= h ? 0.2 : 0.1), S * 0.075, '#ecfeff', 900);
+          LEVELS.forEach((lv, i) => {
+            const s = slot(i);
+            const k = holds[i].hold;
+            ctx.save();
+            ctx.globalAlpha = 0.9;
+            ctx.fillStyle = lv.c;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r * (1 + k * 0.08), 0, TAU);
+            ctx.fill();
+            ctx.restore();
+            emoji(ctx, lv.ch, s.x, s.y - s.r * 0.08, s.r * 1.05);
+            if (w >= h) textLine(ctx, lv.word, s.x, s.y + s.r * 1.4, s.r * 0.32, '#ccfbf1', 700);
+            else textLine(ctx, lv.word, s.x + s.r * 1.3, s.y, s.r * 0.42, '#ccfbf1', 700, 'left');
+            ring(ctx, s.x, s.y, s.r * 1.18, k, '#ecfeff', S * 0.008);
+          });
+          return;
+        }
+        if (stage === 'breath') {
+          const r = radius();
+          for (let i = 3; i >= 1; i--) {
+            ctx.fillStyle = `rgba(94, 234, 212, ${0.05 * i})`;
+            ctx.beginPath();
+            ctx.arc(w / 2, h / 2, r * (1 + i * 0.14), 0, TAU);
+            ctx.fill();
+          }
+          const cg = ctx.createRadialGradient(w / 2, h / 2 - r * 0.3, r * 0.1, w / 2, h / 2, r);
+          cg.addColorStop(0, '#99f6e4');
+          cg.addColorStop(1, '#14b8a6');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.arc(w / 2, h / 2, r, 0, TAU);
+          ctx.fill();
+          textLine(ctx, PHASES[ph].text, w / 2, h / 2, S * 0.07, '#042f2e', 900);
+          for (let i = 0; i < CYCLES; i++) {
+            ctx.fillStyle = i < cycle ? '#5eead4' : 'rgba(204, 251, 241, 0.25)';
+            ctx.beginPath();
+            ctx.arc(w / 2 + (i - (CYCLES - 1) / 2) * S * 0.06, h - S * 0.08, S * 0.018, 0, TAU);
+            ctx.fill();
+          }
+          return;
+        }
+        const a = LEVELS[before - 1];
+        const b = LEVELS[after - 1];
+        textLine(ctx, after < before ? 'Bədənin sakitləşdi' : 'Yaxşı nəfəs aldın', w / 2, h * 0.24, S * 0.075, '#ecfeff', 900);
+        emoji(ctx, a.ch, w / 2 - S * 0.2, h * 0.55, S * 0.18);
+        textLine(ctx, '→', w / 2, h * 0.55, S * 0.09, '#5eead4', 900);
+        emoji(ctx, b.ch, w / 2 + S * 0.2, h * 0.55, S * 0.18);
+        textLine(ctx, `${a.word} → ${b.word}`, w / 2, h * 0.78, S * 0.045, '#ccfbf1', 700);
+      },
+      hud: () => (stage === 'breath' ? `Nəfəs: ${cycle}/${CYCLES}` : ''),
+    };
+  }
+
+  // Direct instruction: a fixed script for every item — the app shows it,
+  // the child touches it with help, then finds it alone. A wrong answer
+  // sends the same item back to the start of the script.
+  const LESSON_SETS = {
+    color: {
+      title: 'Rənglər',
+      items: [
+        { id: 'red', c: '#ef4444', is: 'Bu qırmızıdır', with: 'Birlikdə: qırmızı', ask: 'Qırmızını göstər', word: 'Qırmızı' },
+        { id: 'yellow', c: '#facc15', is: 'Bu sarıdır', with: 'Birlikdə: sarı', ask: 'Sarını göstər', word: 'Sarı' },
+        { id: 'green', c: '#22c55e', is: 'Bu yaşıldır', with: 'Birlikdə: yaşıl', ask: 'Yaşılı göstər', word: 'Yaşıl' },
+        { id: 'blue', c: '#3b82f6', is: 'Bu mavidir', with: 'Birlikdə: mavi', ask: 'Mavini göstər', word: 'Mavi' },
+      ],
+    },
+    shape: {
+      title: 'Fiqurlar',
+      items: [
+        { id: 'circle', c: '#f472b6', is: 'Bu dairədir', with: 'Birlikdə: dairə', ask: 'Dairəni göstər', word: 'Dairə' },
+        { id: 'square', c: '#38bdf8', is: 'Bu kvadratdır', with: 'Birlikdə: kvadrat', ask: 'Kvadratı göstər', word: 'Kvadrat' },
+        { id: 'triangle', c: '#fbbf24', is: 'Bu üçbucaqdır', with: 'Birlikdə: üçbucaq', ask: 'Üçbucağı göstər', word: 'Üçbucaq' },
+        { id: 'star', c: '#a78bfa', is: 'Bu ulduzdur', with: 'Birlikdə: ulduz', ask: 'Ulduzu göstər', word: 'Ulduz' },
+      ],
+    },
+  };
+
+  function lesson(setId, trials) {
+    const set = LESSON_SETS[setId] || LESSON_SETS.color;
+    const ANSWER_WAIT = 7;
+    let w = 1, h = 1, S = 1, t = 0;
+    let step = 0, phase = 'model', phT = 0, fb = '', fbT = 0, right = 0;
+    let order = [];
+    let row = [];
+    let item = null;
+
+    function nextItem() {
+      if (!order.length) order = set.items.slice().sort(() => Math.random() - 0.5);
+      item = order.pop();
+    }
+    function layout() {
+      const others = set.items.filter(i => i !== item).sort(() => Math.random() - 0.5).slice(0, 2);
+      row = [item, ...others].sort(() => Math.random() - 0.5).map(it => ({ it, hold: 0 }));
+    }
+    function pos(i) {
+      if (w >= h * 0.9) return { x: w * (0.22 + i * 0.28), y: h * 0.6 };
+      return { x: w / 2, y: h * (0.34 + i * 0.22) };
+    }
+    function begin(p) {
+      phase = p;
+      phT = 0;
+      row.forEach(o => { o.hold = 0; });
+      if (p === 'model') Sound.say(item.is);
+      else if (p === 'lead') { layout(); Sound.say(item.with); }
+      else if (p === 'test') { layout(); Sound.say(item.ask); }
+    }
+    function picked(dt, input) {
+      const r = S * 0.09;
+      for (let i = 0; i < row.length; i++) {
+        const p = pos(i);
+        if (dwell(row[i], input.hit(p.x, p.y, r).level, dt, 0.4)) return row[i].it;
+      }
+      return null;
+    }
+
+    return {
+      resize(nw, nh) {
+        w = nw; h = nh; S = Math.min(w, h);
+        if (!item) { nextItem(); begin('model'); }
+      },
+      update(dt, input) {
+        t += dt;
+        if (phase === 'end') return;
+        if (fbT > 0) { fbT -= dt; return; }
+        phT += dt;
+        if (phase === 'model') {
+          if (phT > 2.8) begin('lead');
+        } else if (phase === 'lead') {
+          if (picked(dt, input) === item) { Sound.chime(1); begin('test'); }
+        } else if (phase === 'test') {
+          const got = picked(dt, input);
+          if (got === item) {
+            right++;
+            step++;
+            track('ok', `${item.word} ✓`);
+            Sound.chime(3);
+            fb = `Düzdür, ${item.word.toLowerCase()}!`;
+            fbT = 1.4;
+            if (step >= trials) { phase = 'end'; Sound.success(); return; }
+            nextItem();
+            begin('model');
+          } else if (got || phT > ANSWER_WAIT) {
+            step++;
+            track('miss', `${item.word} ✗`);
+            fb = '';
+            if (step >= trials) { phase = 'end'; return; }
+            begin('model');
+          }
+        }
+      },
+      draw(ctx) {
+        bg(ctx, w, h, '#fef3c7');
+        if (phase === 'end') {
+          textLine(ctx, 'Dərs bitdi', w / 2, h * 0.36, S * 0.1, '#78350f', 900);
+          textLine(ctx, `${trials} addımdan ${right} düz cavab`, w / 2, h * 0.54, S * 0.055, '#92400e', 700);
+          return;
+        }
+        const r = S * 0.09;
+        const title = phase === 'model' ? item.is : phase === 'lead' ? item.with : item.ask;
+        textLine(ctx, `${Math.min(step + 1, trials)} / ${trials}`, w / 2, h - S * 0.06, S * 0.035, '#b45309', 800);
+        textLine(ctx, title, w / 2, h * 0.14, S * 0.07, '#78350f', 900);
+        const tabs = [['model', 'Göstər'], ['lead', 'Birlikdə'], ['test', 'Özün']];
+        tabs.forEach(([id, txt], i) => {
+          const x = w / 2 + (i - 1) * S * 0.24;
+          const on = id === phase;
+          rr(ctx, x - S * 0.1, h * 0.24, S * 0.2, S * 0.06, S * 0.03, on ? '#d97706' : 'rgba(146, 64, 14, 0.12)');
+          textLine(ctx, txt, x, h * 0.24 + S * 0.03, S * 0.03, on ? '#fff' : '#92400e', 800);
+        });
+        if (phase === 'model') {
+          const k = Math.min(1, phT / 0.4);
+          ctx.fillStyle = item.c;
+          shape(ctx, setId === 'shape' ? item.id : 'circle', w / 2, h * 0.6, r * 1.6 * k);
+          ctx.fill();
+          ring(ctx, w / 2, h * 0.6, r * 2.1, 1, '#f59e0b', S * 0.01);
+        } else {
+          row.forEach((o, i) => {
+            const p = pos(i);
+            ctx.save();
+            ctx.shadowColor = 'rgba(120, 53, 15, 0.25)';
+            ctx.shadowBlur = S * 0.02;
+            ctx.fillStyle = o.it.c;
+            shape(ctx, setId === 'shape' ? o.it.id : 'circle', p.x, p.y, r);
+            ctx.fill();
+            ctx.restore();
+            if (phase === 'lead' && o.it === item) {
+              const pulse = (Math.sin(t * 5) + 1) / 2;
+              ctx.save();
+              ctx.globalAlpha = 0.5 + pulse * 0.5;
+              ring(ctx, p.x, p.y, r * (1.35 + pulse * 0.15), 1, '#d97706', S * 0.012);
+              ctx.restore();
+            }
+            ring(ctx, p.x, p.y, r * 1.2, o.hold / 0.4, '#78350f', S * 0.008);
+          });
+        }
+        if (fbT > 0 && fb) {
+          rr(ctx, w / 2 - S * 0.4, h / 2 - S * 0.1, S * 0.8, S * 0.2, S * 0.05, 'rgba(255, 251, 235, 0.96)', '#f59e0b', S * 0.006);
+          textLine(ctx, fb, w / 2, h / 2, S * 0.07, '#b45309', 900);
+        }
+      },
+      hud: () => '',
+    };
+  }
+
   const list = [
     {
       id: 'pond', title: 'Balıq gölü', create: pond,
@@ -1987,9 +2264,19 @@ const Games = (() => {
       goal: 'İstəyini bildirmək',
       method: 'Alternativ ünsiyyət (AAC)',
     },
+    {
+      id: 'breathe', title: 'Nəfəs al', create: breathe,
+      desc: 'Uşaq əvvəlcə necə hiss etdiyini seçir, sonra dairə ilə birlikdə beş dəfə nəfəs alır və yenidən seçir.',
+      goal: 'Hissini tanımaq, sakitləşmək',
+      method: 'Koqnitiv-davranış strategiyası',
+    },
   ];
   list.setOverlay = v => { overlay = !!v; };
   list.setCalm = v => { calm = !!v; };
   list.setTracker = fn => { tracker = fn; };
+  list.lesson = (setId, trials) => ({
+    id: 'lesson', title: `Dərs: ${(LESSON_SETS[setId] || LESSON_SETS.color).title}`,
+    create: () => lesson(setId, trials),
+  });
   return list;
 })();

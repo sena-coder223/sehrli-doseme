@@ -4,13 +4,13 @@
 
   const stage = $('stage');
   const ctx = stage.getContext('2d');
-  const screens = { menu: $('menu'), settings: $('settings'), calibrate: $('calibrate'), report: $('report'), guide: $('guide') };
-  const OVERLAYS = ['settings', 'report', 'guide'];
+  const screens = { menu: $('menu'), settings: $('settings'), calibrate: $('calibrate'), report: $('report'), guide: $('guide'), pro: $('pro') };
+  const OVERLAYS = ['settings', 'report', 'guide', 'pro'];
   const hud = $('hud');
   const hudText = $('hudText');
 
   const settings = Object.assign(
-    { sensitivity: 0.5, sound: true, debug: false, deviceId: '', corners: null, mirror: false, view: 'projector', calm: false, sessionMin: 0, child: '' },
+    { sensitivity: 0.5, sound: true, debug: false, deviceId: '', corners: null, mirror: false, view: 'projector', calm: false, sessionMin: 0, child: '', proFct: false, proRir: false, breakSec: 60, lessonSet: 'color', lessonTrials: 10 },
     load()
   );
 
@@ -71,6 +71,13 @@
     $('debugOn').checked = settings.debug;
     $('sessionLen').value = String(settings.sessionMin || 0);
     $('childName').value = settings.child || '';
+    $('proChild').value = settings.child || '';
+    $('proFct').checked = settings.proFct;
+    $('proRir').checked = settings.proRir;
+    $('breakSec').value = String(settings.breakSec);
+    $('lessonSet').value = settings.lessonSet;
+    $('lessonTrials').value = String(settings.lessonTrials);
+    $('rirBtn').classList.toggle('hidden', !settings.proRir);
   }
 
   function resize() {
@@ -167,7 +174,7 @@
     game = def.create();
     game.resize(W, H);
     Report.start(def, settings.child, chosen);
-    Games.setTracker(Report.track);
+    Games.setTracker(onTrack);
     intro = 3;
     elapsed = 0;
     limit = (Number(settings.sessionMin) || 0) * 60;
@@ -176,6 +183,124 @@
     show(null);
     hud.classList.remove('hidden');
     keepAwake();
+  }
+
+  // FCT: asking for a break by card always works, in every game.
+  let breakLeft = 0;
+  let breakTotal = 0;
+  const fctCard = { hold: 0 };
+  function onTrack(kind, detail) {
+    Report.track(kind, detail);
+    if (detail === 'Fasilə' && settings.proFct) startBreak();
+  }
+  function startBreak() {
+    if (mode !== 'play') return;
+    Report.track('note', 'fasilə istədi');
+    breakTotal = breakLeft = Number(settings.breakSec) || 60;
+    fctCard.hold = 0;
+    mode = 'break';
+    hudText.textContent = '';
+    Sound.soft(1);
+  }
+  function fctRect() {
+    const s = Math.min(W, H) * 0.17;
+    return { x: W - s - 14, y: H - s * 1.15 - 18, w: s, h: s * 1.15 };
+  }
+  function updateFct(dt) {
+    if (!settings.proFct || current.id === 'cards') return;
+    const r = fctRect();
+    const lvl = liveInput.hit(r.x + r.w / 2, r.y + r.h / 2, r.w * 0.4).level;
+    fctCard.hold = lvl > 0.45 ? fctCard.hold + dt : Math.max(0, fctCard.hold - dt * 1.5);
+    if (fctCard.hold >= 1) startBreak();
+  }
+  function drawFct() {
+    if (!settings.proFct || current.id === 'cards') return;
+    const r = fctRect();
+    const k = Math.min(1, fctCard.hold);
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+    ctx.shadowBlur = 12;
+    box(r.x, r.y, r.w, r.h, r.w * 0.14, '#ddd6fe');
+    ctx.restore();
+    ctx.font = `${Math.round(r.w * 0.46)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    ctx.fillStyle = '#000';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🛋️', r.x + r.w / 2, r.y + r.h * 0.42);
+    txt('Fasilə', r.x + r.w / 2, r.y + r.h * 0.84, r.w * 0.17, '#3b0764', 900);
+    if (k > 0) box(r.x + r.w * 0.1, r.y + r.h - 8, r.w * 0.8 * k, 5, 3, '#7c3aed');
+  }
+  function drawBreak(dt) {
+    breakLeft -= dt;
+    if (hudText.textContent) hudText.textContent = '';
+    const S = Math.min(W, H);
+    ctx.fillStyle = '#2e1065';
+    ctx.fillRect(0, 0, W, H);
+    const breath = (Math.sin(performance.now() / 1600) + 1) / 2;
+    ctx.fillStyle = 'rgba(196, 181, 253, 0.12)';
+    ctx.beginPath();
+    ctx.arc(W / 2, H * 0.5, S * (0.2 + breath * 0.04), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = `${Math.round(S * 0.17)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    ctx.fillStyle = '#000';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🛋️', W / 2, H * 0.5);
+    txt('Fasilə', W / 2, H * 0.14, S * 0.09, '#f5f3ff', 900);
+    ctx.strokeStyle = '#c4b5fd';
+    ctx.lineWidth = S * 0.012;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(W / 2, H * 0.5, S * 0.25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, breakLeft / breakTotal));
+    ctx.stroke();
+    txt(`Sonra: ${current.title}`, W / 2, H * 0.86, S * 0.045, '#ddd6fe', 700);
+    if (breakLeft <= 0) { mode = 'play'; Sound.chime(2); }
+  }
+
+  // RIR: the specialist interrupts a repetitive behavior with a short task.
+  let redirect = null;
+  function startRedirect() {
+    if (mode !== 'play' || intro > 0) return;
+    const S = Math.min(W, H);
+    redirect = { t: 0, hold: 0, x: W * (0.25 + Math.random() * 0.5), y: H * (0.35 + Math.random() * 0.4), vx: S * 0.12, vy: S * 0.09 };
+    mode = 'redirect';
+    hudText.textContent = '';
+    Sound.chime(4);
+  }
+  function drawRedirect(dt) {
+    const S = Math.min(W, H);
+    const r = S * 0.09;
+    const d = redirect;
+    d.t += dt;
+    d.x += d.vx * dt;
+    d.y += d.vy * dt;
+    if (d.x < r || d.x > W - r) d.vx *= -1;
+    if (d.y < H * 0.25 || d.y > H - r) d.vy *= -1;
+    const lvl = liveInput.hit(d.x, d.y, r * 1.1).level;
+    d.hold = lvl > 0.45 ? d.hold + dt : Math.max(0, d.hold - dt);
+    ctx.fillStyle = '#0c4a6e';
+    ctx.fillRect(0, 0, W, H);
+    txt('Topu tut!', W / 2, H * 0.12, S * 0.09, '#f0f9ff', 900);
+    const g = ctx.createRadialGradient(d.x - r * 0.3, d.y - r * 0.3, r * 0.1, d.x, d.y, r);
+    g.addColorStop(0, '#fef08a');
+    g.addColorStop(1, '#f97316');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, r, 0, Math.PI * 2);
+    ctx.fill();
+    if (d.hold > 0) {
+      ctx.strokeStyle = '#f0f9ff';
+      ctx.lineWidth = S * 0.01;
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, r * 1.25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, d.hold / 0.5));
+      ctx.stroke();
+    }
+    if (d.hold >= 0.5 || d.t > 12) {
+      Report.track('note', d.hold >= 0.5 ? 'yönləndirmə: alındı' : 'yönləndirmə: alınmadı');
+      if (d.hold >= 0.5) Sound.success();
+      redirect = null;
+      mode = 'play';
+    }
   }
 
   function endSession() {
@@ -203,7 +328,8 @@
   }
 
   function toMenu() {
-    if (mode === 'play') {
+    redirect = null;
+    if (Report.active()) {
       Games.setTracker(null);
       Report.finish();
     }
@@ -406,6 +532,7 @@
     $('childName').addEventListener('input', e => {
       settings.child = e.target.value.trim();
       save();
+      $('proChild').value = settings.child;
       renderReport();
     });
     $('reportCsv').addEventListener('click', () => Report.csv(settings.child));
@@ -416,6 +543,44 @@
       Report.clear(who);
       renderReport();
     });
+    const setChild = v => {
+      settings.child = v.trim();
+      save();
+      $('childName').value = settings.child;
+      $('proChild').value = settings.child;
+    };
+    const renderAbc = () => Report.abc.render($('abcBody'), settings.child);
+    const openPro = () => { renderAbc(); show('pro'); };
+    $('proChild').addEventListener('input', e => { setChild(e.target.value); renderAbc(); });
+    $('proFct').addEventListener('change', e => { settings.proFct = e.target.checked; save(); });
+    $('proRir').addEventListener('change', e => {
+      settings.proRir = e.target.checked;
+      $('rirBtn').classList.toggle('hidden', !settings.proRir);
+      save();
+    });
+    $('breakSec').addEventListener('change', e => { settings.breakSec = Number(e.target.value) || 60; save(); });
+    $('lessonSet').addEventListener('change', e => { settings.lessonSet = e.target.value; save(); });
+    $('lessonTrials').addEventListener('change', e => { settings.lessonTrials = Number(e.target.value) || 10; save(); });
+    $('lessonStart').addEventListener('click', () => play(Games.lesson(settings.lessonSet, settings.lessonTrials)));
+    $('abcForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const b = $('abcB').value.trim();
+      if (!b) return;
+      Report.abc.add({ child: settings.child, a: $('abcA').value, b, c: $('abcC').value, note: $('abcNote').value.trim() });
+      $('abcB').value = '';
+      $('abcNote').value = '';
+      renderAbc();
+    });
+    $('abcCsv').addEventListener('click', () => Report.abc.csv(settings.child));
+    $('abcClear').addEventListener('click', () => {
+      const who = settings.child;
+      if (!confirm(who ? `${who} üçün bütün ABC qeydləri silinsin?` : 'Bütün ABC qeydləri silinsin?')) return;
+      Report.abc.clear(who);
+      renderAbc();
+    });
+    $('proSettings').addEventListener('click', () => show('settings'));
+    $('closePro').addEventListener('click', () => show('menu'));
+    $('rirBtn').addEventListener('click', startRedirect);
     $('sessionLen').addEventListener('change', e => { settings.sessionMin = Number(e.target.value) || 0; save(); });
 
     $('fullscreen').addEventListener('click', () => {
@@ -450,11 +615,11 @@
       taps++;
       clearTimeout(tapTimer);
       tapTimer = setTimeout(() => { taps = 0; }, 1500);
-      if (taps >= 5) { taps = 0; show('settings'); }
+      if (taps >= 5) { taps = 0; openPro(); }
     });
 
     const pokeAt = e => {
-      if (mode !== 'play' && mode !== 'choose') return;
+      if (mode !== 'play' && mode !== 'choose' && mode !== 'redirect') return;
       if (e.pointerType === 'mouse' && !e.buttons) return;
       Motion.poke(e.clientX / W, e.clientY / H, 0.045);
     };
@@ -462,8 +627,9 @@
     stage.addEventListener('pointermove', pokeAt);
 
     window.addEventListener('keydown', e => {
+      if ((e.key === 'y' || e.key === 'Y') && settings.proRir) { startRedirect(); return; }
       if (e.key !== 'Escape') return;
-      if (mode === 'play' || mode === 'choose' || mode === 'done') toMenu();
+      if (['play', 'choose', 'done', 'break', 'redirect'].includes(mode)) toMenu();
       else if (mode === 'calibrate') { mode = 'menu'; show('settings'); }
       else if (OVERLAYS.some(k => !screens[k].classList.contains('hidden'))) show('menu');
     });
@@ -611,10 +777,18 @@
       Games.setOverlay(false);
       if (settings.debug) Motion.drawDebug(ctx, W, H);
       if (intro > 0) drawIntro();
-      else if (limit) drawTimer();
+      else {
+        updateFct(dt);
+        drawFct();
+        if (limit) drawTimer();
+      }
       const t = game.hud();
       if (hudText.textContent !== t) hudText.textContent = t;
       if (limit && elapsed >= limit) endSession();
+    } else if (mode === 'break') {
+      drawBreak(dt);
+    } else if (mode === 'redirect') {
+      drawRedirect(dt);
     } else if (mode === 'choose') {
       drawChoose(dt);
     } else if (mode === 'done') {

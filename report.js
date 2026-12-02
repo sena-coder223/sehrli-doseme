@@ -23,7 +23,7 @@ const Report = (() => {
     const s = cur;
     cur = null;
     s.sec = Math.round((Date.now() - s.at) / 1000);
-    if (s.sec >= 10 || s.ok + s.miss + s.hint > 0) {
+    if (s.sec >= 10 || s.ok + s.miss + s.hint > 0 || Object.keys(s.notes).length) {
       const list = all();
       list.push(s);
       store(list);
@@ -139,18 +139,92 @@ const Report = (() => {
     all().filter(s => sameChild(s, child)).forEach(s => {
       rows.push([new Date(s.at).toLocaleString('az-AZ'), s.child, s.title, s.sec, s.ok, s.miss, s.hint, accuracy(s), notes(s)]);
     });
+    download(rows, 'seans-hesabati');
+  }
+
+  // ABC records for functional behavior assessment. The tally of likely
+  // functions is only a count of entries; the specialist draws the conclusion.
+  const ABC_KEY = 'sehrli-doseme:abc';
+  const FUNCTIONS = {
+    'Diqqət göstərildi': 'Diqqət',
+    'Tapşırıq götürüldü və ya təxirə salındı': 'Qaçma',
+    'İstədiyi əşya verildi': 'Əşya',
+    'Heç nə dəyişmədi': 'Sensor',
+  };
+  function abcAll() {
+    try { return JSON.parse(localStorage.getItem(ABC_KEY)) || []; } catch { return []; }
+  }
+  function abcStore(list) {
+    try { localStorage.setItem(ABC_KEY, JSON.stringify(list.slice(-KEEP))); } catch { /* storage full or blocked */ }
+  }
+  function abcAdd(rec) {
+    const list = abcAll();
+    list.push({ at: Date.now(), child: rec.child || '', a: rec.a, b: rec.b, c: rec.c, note: rec.note || '' });
+    abcStore(list);
+  }
+  function abcRender(root, child) {
+    root.replaceChildren();
+    const list = abcAll().filter(s => sameChild(s, child));
+    if (!list.length) {
+      root.append(el('p', 'empty', 'Hələ qeyd yoxdur.'));
+      return;
+    }
+    const counts = { Diqqət: 0, Qaçma: 0, Əşya: 0, Sensor: 0 };
+    list.forEach(r => { const f = FUNCTIONS[r.c]; if (f) counts[f]++; });
+    const max = Math.max(1, ...Object.values(counts));
+    const box = el('div', 'fn-chart');
+    box.append(el('h3', '', `Nəticəyə görə bölgü · ${list.length} qeyd`));
+    Object.entries(counts).forEach(([k, v]) => {
+      const line = el('div', 'fn-line');
+      const track = el('div', 'fn-track');
+      const fill = el('i');
+      fill.style.width = `${Math.round((v / max) * 100)}%`;
+      track.append(fill);
+      line.append(el('span', '', k), track, el('b', '', String(v)));
+      box.append(line);
+    });
+    box.append(el('small', '', 'Bu yalnız qeydlərin sayıdır. Davranışın funksiyasını mütəxəssis müşahidə və müsahibə ilə müəyyən edir.'));
+    root.append(box);
+    const wrap = el('div', 'table-wrap');
+    const table = el('table');
+    const head = el('tr');
+    ['Tarix', 'Uşaq', 'Əvvəl (A)', 'Davranış (B)', 'Nəticə (C)', 'Qeyd'].forEach(x => head.append(el('th', '', x)));
+    const thead = el('thead');
+    thead.append(head);
+    const tbody = el('tbody');
+    list.slice().reverse().slice(0, 40).forEach(r => {
+      const tr = el('tr');
+      [when(r.at), r.child || '—', r.a, r.b, r.c, r.note].forEach(v => tr.append(el('td', '', v)));
+      tbody.append(tr);
+    });
+    table.append(thead, tbody);
+    wrap.append(table);
+    root.append(wrap);
+  }
+  function download(rows, name) {
     const text = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
     const blob = new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `seans-hesabati-${dayKey(Date.now())}.csv`;
+    a.download = `${name}-${dayKey(Date.now())}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  function abcCsv(child) {
+    const rows = [['Tarix', 'Uşaq', 'Əvvəl (A)', 'Davranış (B)', 'Nəticə (C)', 'Qeyd']];
+    abcAll().filter(s => sameChild(s, child)).forEach(r => rows.push([new Date(r.at).toLocaleString('az-AZ'), r.child, r.a, r.b, r.c, r.note]));
+    download(rows, 'abc-qeydleri');
+  }
+  function abcClear(child) {
+    abcStore(child ? abcAll().filter(s => !sameChild(s, child)) : []);
   }
 
   function clear(child) {
     store(child ? all().filter(s => !sameChild(s, child)) : []);
   }
 
-  return { start, track, finish, todayStars, render, csv, clear, active: () => !!cur };
+  return {
+    start, track, finish, todayStars, render, csv, clear, active: () => !!cur,
+    abc: { add: abcAdd, render: abcRender, csv: abcCsv, clear: abcClear },
+  };
 })();

@@ -144,6 +144,103 @@
   </div>
 </section>
 
+<section id="pro" class="screen overlay hidden" aria-labelledby="proTitle">
+  <div class="panel wide">
+    <h2 id="proTitle">Mütəxəssis rejimi</h2>
+    <p class="note">Bu bölmə yalnız loqoya 5 dəfə toxunanda açılır. Valideyn menyusunda görünmür.</p>
+    <label class="field">
+      <span>Uşağın adı</span>
+      <input id="proChild" type="text" maxlength="40" autocomplete="off" placeholder="Məsələn, Murad">
+      <small>Seanslar və ABC qeydləri bu adla saxlanır.</small>
+    </label>
+
+    <h3>Oyun zamanı</h3>
+    <label class="toggle"><input id="proFct" type="checkbox"> <span>Fasilə kartı · FCT</span></label>
+    <small class="hint">Oyunun sağ aşağı küncündə “Fasilə” kartı görünür. Uşaq əlini onun üstündə saxlayanda oyun dayanır və fasilə başlayır. Seçim kartlarında “Fasilə”ni seçmək də eyni nəticəni verir. Hər istək hesabata düşür.</small>
+    <label class="field">
+      <span>Fasilənin uzunluğu</span>
+      <select id="breakSec">
+        <option value="30">30 saniyə</option>
+        <option value="60">1 dəqiqə</option>
+        <option value="120">2 dəqiqə</option>
+      </select>
+    </label>
+    <label class="toggle"><input id="proRir" type="checkbox"> <span>Yönləndir düyməsi · RIR</span></label>
+    <small class="hint">Oyun zamanı yuxarıda “Yönləndir” düyməsi görünür, klaviaturada Y hərfi də işləyir. Basanda ekrana qısa tapşırıq çıxır: topu tutmaq. Tapşırıq bitəndə oyun qaldığı yerdən davam edir.</small>
+
+    <h3>Dərs rejimi · Direct Instruction</h3>
+    <p class="note">Hər addım üç mərhələdən keçir: tətbiq göstərir, uşaq köməklə toxunur, sonra özü tapır. Səhv və ya cavabsız qalan addım yenidən “Göstər” mərhələsindən başlayır.</p>
+    <div class="row inline">
+      <select id="lessonSet" aria-label="Dərsin mövzusu">
+        <option value="color">Rənglər</option>
+        <option value="shape">Fiqurlar</option>
+      </select>
+      <select id="lessonTrials" aria-label="Addım sayı">
+        <option value="6">6 addım</option>
+        <option value="10">10 addım</option>
+        <option value="16">16 addım</option>
+      </select>
+      <button id="lessonStart" class="btn primary" type="button">Dərsi başlat</button>
+    </div>
+
+    <h3>ABC qeydi · FBA</h3>
+    <p class="note">Problem davranış baş verəndə nədən əvvəl başladığını, nə etdiyini və ondan sonra nə olduğunu qeyd edin. Bir neçə həftəlik qeyd davranışın səbəbini görməyə kömək edir.</p>
+    <form id="abcForm" class="abc-form">
+      <label class="field">
+        <span>Əvvəl nə oldu (A)</span>
+        <select id="abcA" required>
+          <option>Tapşırıq verildi</option>
+          <option>Diqqət başqasında idi</option>
+          <option>Əşya əlindən alındı və ya qadağan olundu</option>
+          <option>Fəaliyyət dəyişdi</option>
+          <option>Səs-küy və ya izdiham</option>
+          <option>Tək qalmışdı</option>
+          <option>Başqa</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Davranış (B)</span>
+        <input id="abcB" type="text" list="abcBList" maxlength="60" required autocomplete="off" placeholder="Məsələn, qışqırdı">
+        <datalist id="abcBList">
+          <option value="Ağladı"></option>
+          <option value="Qışqırdı"></option>
+          <option value="Vurdu"></option>
+          <option value="Özünə zərər verdi"></option>
+          <option value="Əşya atdı"></option>
+          <option value="Yerə uzandı"></option>
+          <option value="Qaçdı"></option>
+          <option value="Təkrarlanan hərəkət"></option>
+        </datalist>
+      </label>
+      <label class="field">
+        <span>Sonra nə oldu (C)</span>
+        <select id="abcC" required>
+          <option>Diqqət göstərildi</option>
+          <option>Tapşırıq götürüldü və ya təxirə salındı</option>
+          <option>İstədiyi əşya verildi</option>
+          <option>Heç nə dəyişmədi</option>
+          <option>Başqa</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Qeyd</span>
+        <input id="abcNote" type="text" maxlength="120" autocomplete="off" placeholder="Müddət, intensivlik, plan">
+      </label>
+      <button class="btn primary" type="submit">Qeydi əlavə et</button>
+    </form>
+    <div id="abcBody"></div>
+    <div class="row">
+      <button id="abcCsv" class="btn" type="button">ABC qeydlərini yüklə</button>
+      <button id="abcClear" class="btn danger" type="button">ABC qeydlərini sil</button>
+    </div>
+
+    <div class="row footer-row">
+      <button id="proSettings" class="btn" type="button">Ayarlar</button>
+      <button id="closePro" class="btn primary" type="button">Bağla</button>
+    </div>
+  </div>
+</section>
+
 <section id="calibrate" class="screen hidden" aria-labelledby="calTitle">
   <div class="cal-panel">
     <h2 id="calTitle">Kalibrləmə</h2>
@@ -159,6 +256,7 @@
 
 <div id="hud" class="hud hidden">
   <button id="backToMenu" class="btn ghost" type="button">← Menyu</button>
+  <button id="rirBtn" class="btn ghost hidden" type="button">Yönləndir</button>
   <div id="hudText" class="hud-text" aria-live="polite"></div>
 </div>
 

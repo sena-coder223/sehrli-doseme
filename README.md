@@ -20,6 +20,7 @@ Proyektor və veb-kamera ilə döşəməni və ya divarı interaktiv oyun sahəs
 - **Addım-addım** — əl yuma, diş fırçalama, geyinmə addımları.
 - **Növbə ilə** — iki uşaq üçün növbəli və birgə oyun.
 - **Seçim kartları** — su, yemək, oyun, fasilə, tualet, kömək; söz səslənir.
+- **Nəfəs al** — hiss termometri, dairə ilə beş nəfəs, sonra yenidən termometr.
 
 ## Seans alətləri
 
@@ -30,6 +31,15 @@ Proyektor və veb-kamera ilə döşəməni və ya divarı interaktiv oyun sahəs
 - **Seans hesabatı** — hər oyun üçün tarix, müddət, uğurlu və səhv cavablar, ipucu sayı, dəqiqlik, AAC kartları və s. Son 7 günün ulduz qrafiki, Excel üçün CSV, çap. Məlumat yalnız cihazda saxlanır.
 - **Valideyn üçün** — evdə oyunun qaydası.
 - **Sakit rejim** — az səs, az vizual effekt.
+
+## Mütəxəssis rejimi
+
+Loqoya 5 dəfə toxunanda açılır, valideyn menyusunda görünmür.
+
+- **Fasilə kartı (FCT)** — hər oyunun küncündə kart. Uşaq onu seçəndə oyun dayanır, seçilmiş müddətdə fasilə ekranı göstərilir, sonra oyun davam edir. Seçim kartlarındakı “Fasilə” də eyni işləyir.
+- **Yönləndir (RIR)** — oyun zamanı düymə və ya Y hərfi. Ekrana qısa tapşırıq çıxır (topu tutmaq), nəticə hesabata yazılır.
+- **Dərs rejimi (Direct Instruction)** — rənglər və ya fiqurlar üzrə 6–16 addımlıq ssenari: göstər → birlikdə → özün. Səhv cavab həmin addımı yenidən göstərməyə qaytarır.
+- **ABC qeydi (FBA)** — əvvəl nə oldu, davranış, sonra nə oldu. Nəticələrin sayına görə bölgü və CSV. Funksiya barədə nəticəni mütəxəssis çıxarır.
 
 ## Terapevtik əsas
 
@@ -59,8 +69,13 @@ Oyunlar özləri təsdiqlənmiş terapiya protokolu deyil. Onlar beynəlxalq də
 | Parent-Implemented Intervention | Valideyn üçün bələdçi, Güzgü rejimi |
 | Music-Mediated Intervention | Musiqi pilləsi, Heykəl |
 | Technology-Aided Instruction | Bütün tətbiq |
+| Functional Behavioral Assessment | Mütəxəssis rejimi: ABC qeydi |
+| Functional Communication Training | Fasilə kartı: istək dərhal yerinə yetirilir |
+| Response Interruption/Redirection | Yönləndir düyməsi |
+| Cognitive Behavioral/Instructional Strategies | Nəfəs al: hiss termometri və nəfəs məşqi |
+| Direct Instruction | Dərs rejimi |
 
-Cəmi 22 praktika. Qalan 6-sı (FBA, Extinction, Response Interruption/Redirection, Functional Communication Training, Cognitive Behavioral Strategies, Direct Instruction) mütəxəssisin özünün apardığı prosedurlardır və oyuna salınmır.
+Cəmi 27 praktika. Son beşi mütəxəssisin apardığı prosedurlardır, tətbiq onlarda yalnız alətdir: qeyd aparır, ekranı idarə edir, ssenarini saxlayır. Extinction qəsdən daxil edilməyib. Problem davranışa reaksiyanın kəsilməsi əvvəlcə davranışın güclənməsinə səbəb ola bilər və bunu yalnız BCBA səviyyəli mütəxəssis fərdi plan əsasında tətbiq etməlidir. Belə plan varsa, onu ABC qeydinin “Qeyd” sahəsində göstərmək olar.
 
 **Sakit rejim** səs həcmini və vizual effektləri azaldır. Sensor həssaslığı olan uşaqlar üçün stimulun dozasını tənzimləmək sensor inteqrasiya yanaşmasının əsas prinsiplərindəndir.
 
@@ -81,7 +96,7 @@ Qeyd: NCAEP-dəki Sensory Integration® dəlili təlim keçmiş erqoterapevtin a
 
 Kamera olmadan da toxunuşla və ya siçanla sınamaq olar.
 
-Ayarlar paneli loqoya 5 dəfə toxunmaqla da açılır.
+Loqoya 5 dəfə toxunanda Mütəxəssis rejimi açılır, Ayarlara oradan da keçmək olar.
 
 ## Texniki qeydlər
 
