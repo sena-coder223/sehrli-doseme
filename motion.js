@@ -88,11 +88,11 @@ const Motion = (() => {
     }
   }
 
-  async function start(deviceId) {
+  async function start(deviceId, facing = 'environment') {
     stop();
     const video$ = deviceId
       ? { deviceId: { exact: deviceId }, width: { ideal: 640 }, height: { ideal: 480 } }
-      : { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } };
+      : { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } };
     stream = await navigator.mediaDevices.getUserMedia({ video: video$, audio: false });
     video.srcObject = stream;
     await video.play();
@@ -240,6 +240,41 @@ const Motion = (() => {
     ctx.restore();
   }
 
+  // Mirror mode shows the camera full-screen, cropped like object-fit: cover.
+  // The same crop is used for drawing and for motion mapping so the child's
+  // hand on screen lines up with what the game detects.
+  function coverRect(w, h) {
+    const vw = video.videoWidth || 4;
+    const vh = video.videoHeight || 3;
+    const va = vw / vh;
+    const sa = w / h;
+    if (sa > va) {
+      const f = va / sa;
+      return { x0: 0, y0: (1 - f) / 2, x1: 1, y1: (1 + f) / 2 };
+    }
+    const f = sa / va;
+    return { x0: (1 - f) / 2, y0: 0, x1: (1 + f) / 2, y1: 1 };
+  }
+
+  function coverCorners(w, h, mirror) {
+    const { x0, y0, x1, y1 } = coverRect(w, h);
+    return mirror
+      ? [[x1, y0], [x0, y0], [x0, y1], [x1, y1]]
+      : [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  }
+
+  function drawVideo(ctx, w, h, mirror) {
+    if (!stream || video.readyState < 2) return false;
+    const { x0, y0, x1, y1 } = coverRect(w, h);
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    ctx.save();
+    if (mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(video, x0 * vw, y0 * vh, (x1 - x0) * vw, (y1 - y0) * vh, 0, 0, w, h);
+    ctx.restore();
+    return true;
+  }
+
   function setCorners(c) {
     corners = c.map(p => [p[0], p[1]]);
     rebuildMap();
@@ -258,6 +293,9 @@ const Motion = (() => {
     drawDebug,
     drawCamera,
     defaultCorners,
+    coverCorners,
+    drawVideo,
+    hasVideo: () => !!stream && video.readyState >= 2 && video.videoWidth > 0,
     setCorners,
     getCorners: () => corners.map(p => [p[0], p[1]]),
     setSensitivity: v => { sensitivity = Math.max(0, Math.min(1, v)); },

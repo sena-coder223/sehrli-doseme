@@ -23,9 +23,17 @@
     </button>
     <div>
       <h1>Sehrli Döşəmə</h1>
-      <p class="lead">Proyektor və kamera döşəməni oyun sahəsinə çevirir. Uşaq hərəkət edir, görüntü ona cavab verir.</p>
+      <p class="lead">Uşaq hərəkət edir, oyun ona cavab verir. Proyektorla döşəmədə və ya divarda, ya da güzgü kimi telefon, planşet və televizor ekranında oynanılır.</p>
     </div>
   </header>
+
+  <div class="mode-row">
+    <div class="mode-switch" role="group" aria-label="İş rejimi">
+      <button id="modeProjector" class="seg" type="button" aria-pressed="true">Proyektor</button>
+      <button id="modeMirror" class="seg" type="button" aria-pressed="false">Güzgü</button>
+    </div>
+    <p id="modeHint" class="mode-hint"></p>
+  </div>
 
   <div class="camera-bar">
     <span id="camStatus" class="chip">Kamera bağlıdır — toxunuşla sınaya bilərsiniz</span>

@@ -9,7 +9,7 @@
   const hudText = $('hudText');
 
   const settings = Object.assign(
-    { sensitivity: 0.5, sound: true, debug: false, deviceId: '', corners: null, mirror: false },
+    { sensitivity: 0.5, sound: true, debug: false, deviceId: '', corners: null, mirror: false, view: 'projector' },
     load()
   );
 
@@ -29,9 +29,37 @@
     try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch { /* storage unavailable */ }
   }
 
+  const MODE_HINTS = {
+    projector: 'Proyektor oyunu döşəməyə və ya divara salır, arxa kamera uşağın hərəkətini izləyir. İlk dəfə Ayarlardan kalibrləyin.',
+    mirror: 'Ekran uşağın qarşısında durur, ön kamera onu güzgü kimi göstərir. Uşaq özünü ekranda görür və əli ilə oyuna toxunur. Proyektor lazım deyil.',
+  };
+  const isMirror = () => settings.view === 'mirror';
+
+  function applyCorners() {
+    if (isMirror()) Motion.setCorners(Motion.coverCorners(W || 4, H || 3, true));
+    else Motion.setCorners(settings.corners || Motion.defaultCorners(settings.mirror));
+  }
+
+  function renderMode() {
+    $('modeProjector').setAttribute('aria-pressed', String(!isMirror()));
+    $('modeMirror').setAttribute('aria-pressed', String(isMirror()));
+    $('modeHint').textContent = MODE_HINTS[isMirror() ? 'mirror' : 'projector'];
+    $('openCalibrate').classList.toggle('hidden', isMirror());
+  }
+
+  async function setView(view) {
+    if (settings.view === view) return;
+    settings.view = view;
+    save();
+    renderMode();
+    applyCorners();
+    if (Motion.isOn() && !settings.deviceId) await startCamera();
+  }
+
   function applySettings() {
     Motion.setSensitivity(settings.sensitivity);
-    Motion.setCorners(settings.corners || Motion.defaultCorners(settings.mirror));
+    renderMode();
+    applyCorners();
     Sound.setEnabled(settings.sound);
     $('sensitivity').value = Math.round(settings.sensitivity * 100);
     $('sensOut').textContent = Math.round(settings.sensitivity * 100);
@@ -47,6 +75,7 @@
     stage.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     Motion.setView(W, H);
+    if (isMirror()) applyCorners();
     if (game) game.resize(W, H);
   }
 
@@ -80,7 +109,8 @@
     }
     try {
       setStatus('Kamera açılır…');
-      await Motion.start(settings.deviceId || undefined);
+      await Motion.start(settings.deviceId || undefined, isMirror() ? 'user' : 'environment');
+      applyCorners();
       setStatus('Kamera işləyir', 'ok');
       $('camToggle').textContent = 'Kameranı bağla';
       await fillCameraList();
@@ -309,6 +339,8 @@
 
   function bindUi() {
     $('camToggle').addEventListener('click', () => (Motion.isOn() ? stopCamera() : startCamera()));
+    $('modeProjector').addEventListener('click', () => setView('projector'));
+    $('modeMirror').addEventListener('click', () => setView('mirror'));
     $('openSettings').addEventListener('click', () => show('settings'));
     $('closeSettings').addEventListener('click', () => show('menu'));
     $('openCalibrate').addEventListener('click', openCalibration);
@@ -372,7 +404,10 @@
 
     if (mode === 'play' && game) {
       game.update(dt, liveInput);
+      const behind = isMirror() && Motion.drawVideo(ctx, W, H, true);
+      Games.setOverlay(behind);
       game.draw(ctx);
+      Games.setOverlay(false);
       if (settings.debug) Motion.drawDebug(ctx, W, H);
       const t = game.hud();
       if (hudText.textContent !== t) hudText.textContent = t;

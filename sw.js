@@ -1,4 +1,4 @@
-const CACHE = 'doseme-v1';
+const CACHE = 'doseme-v2';
 const ASSETS = ['./', 'index.html', 'style.css', 'motion.js', 'sound.js', 'games.js', 'app.js', 'manifest.webmanifest', 'img/icon-192.png', 'img/icon-512.png'];
 
 self.addEventListener('install', e => {

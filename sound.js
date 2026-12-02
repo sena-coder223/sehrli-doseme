@@ -83,6 +83,11 @@ const Sound = (() => {
       if (!allow(260)) return;
       noise(0.35, { vol: 0.12, freq: 600, q: 0.6 });
     },
+    // The music game throttles per key itself, so notes bypass the shared gap.
+    note(i = 0) {
+      tone(PENTA[Math.abs(i) % PENTA.length], 0.8, { type: 'triangle', vol: 0.22 });
+      tone(PENTA[Math.abs(i) % PENTA.length] * 2, 0.4, { vol: 0.05 });
+    },
     soft(i = 0) {
       if (!allow(180)) return;
       tone(PENTA[Math.abs(i) % PENTA.length] / 2, 0.9, { vol: 0.08 });

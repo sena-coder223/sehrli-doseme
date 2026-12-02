@@ -84,6 +84,35 @@ h2 { margin: 0 0 14px; font-size: 22px; }
 
 .camera-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
+.mode-row { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; }
+.mode-switch {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+}
+.seg {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 9px 18px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.seg[aria-pressed="true"] {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(56, 189, 248, 0.3);
+}
+.seg:focus-visible { outline: 3px solid #fde047; outline-offset: 2px; }
+.mode-hint { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; max-width: 62ch; }
+
 .chip {
   padding: 10px 14px;
   border-radius: 999px;

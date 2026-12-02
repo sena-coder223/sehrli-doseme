@@ -8,6 +8,17 @@ Proyektor və veb-kamera ilə döşəməni və ya divarı interaktiv oyun sahəs
 - **Rəngli şarlar** — toxunulan şar partlayır, rəngin adı görünür.
 - **Ulduz say** — 1-dən 10-a qədər səviyyələr, say və sözü göstərilir.
 - **Rəngli izlər** — hərəkət yumşaq, sönən rəngli iz buraxır.
+- **Sabun köpükləri** — yavaş qalxan köpüklər, toxunanda yumşaq səs.
+- **Rəngi tap** — yalnız adı çəkilən rəngdəki dairələr partlayır.
+- **Fiqurlar** — dairə, kvadrat, üçbucaq, ulduz, ürək arasında adı çəkiləni tapmaq.
+- **Musiqi pilləsi** — səkkiz rəngli pillə, hər birinin öz notu.
+- **Gizli şəkil** — hərəkətlə örtük silinir, altındakı şəkil açılır.
+- **Futbol** — topu vurub qapılardan birinə salmaq.
+
+## Rejimlər
+
+- **Proyektor** — oyun döşəməyə və ya divara salınır, arxa kamera hərəkəti izləyir, kalibrləmə tələb olunur.
+- **Güzgü** — ekran uşağın qarşısında durur, ön kamera onu güzgü kimi göstərir, oyun obyektləri görüntünün üstündədir. Proyektor və kalibrləmə lazım deyil.
 
 ## Qurulum
 
