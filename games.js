@@ -17,6 +17,23 @@ const Games = (() => {
     ctx.restore();
   }
 
+  // Each launch of a game starts from a different scene, theme or story, so the same
+  // picture does not open every time. The first launch in a session is random.
+  const rotation = {};
+  function nextOf(key, n) {
+    const v = key in rotation ? (rotation[key] + 1) % n : Math.floor(Math.random() * n);
+    rotation[key] = v;
+    return v;
+  }
+  function emojiOn(c, ch, x, y, size) {
+    c.save();
+    c.font = `${Math.round(size)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(ch, x, y);
+    c.restore();
+  }
+
   function angleTo(a, target, maxStep) {
     let d = ((target - a + Math.PI) % TAU + TAU) % TAU - Math.PI;
     if (d > maxStep) d = maxStep;
@@ -25,7 +42,13 @@ const Games = (() => {
   }
 
   function pond() {
-    const COLORS = ['#fb923c', '#facc15', '#f472b6', '#fda4af', '#fdba74', '#fef08a'];
+    const THEMES = [
+      { bg: ['#0c4a6e', '#134e4a'], light: '125, 211, 252', fish: ['#fb923c', '#facc15', '#f472b6', '#fda4af', '#fdba74', '#fef08a'], deco: 'lily' },
+      { bg: ['#1e3a8a', '#0e7490'], light: '165, 243, 252', fish: ['#facc15', '#22d3ee', '#f472b6', '#a3e635', '#fb7185', '#ffffff'], deco: 'reef' },
+      { bg: ['#020617', '#1e1b4b'], light: '196, 181, 253', fish: ['#fde047', '#67e8f9', '#f0abfc', '#86efac'], deco: 'night', glow: true },
+    ];
+    const TH = THEMES[nextOf('pond', THEMES.length)];
+    const COLORS = TH.fish;
     let w = 1, h = 1, S = 1, t = 0;
     const fish = [];
     const ripples = [];
@@ -44,7 +67,7 @@ const Games = (() => {
         w = nw; h = nh; S = Math.min(w, h);
         if (!fish.length) for (let i = 0; i < 9; i++) fish.push(spawn());
         fish.forEach(f => { f.x = Math.min(f.x, w); f.y = Math.min(f.y, h); });
-        pads = Array.from({ length: 4 }, () => ({ x: rand(0.05, 0.95) * w, y: rand(0.05, 0.95) * h, r: rand(0.06, 0.1) * S, rot: rand(0, TAU) }));
+        pads = Array.from({ length: TH.deco === 'night' ? 14 : 4 }, () => ({ x: rand(0.05, 0.95) * w, y: rand(0.05, 0.95) * h, r: rand(0.06, 0.1) * S, rot: rand(0, TAU), ph: rand(0, TAU) }));
       },
       update(dt, input) {
         t += dt;
@@ -74,8 +97,8 @@ const Games = (() => {
       },
       draw(ctx) {
         const g = ctx.createLinearGradient(0, 0, w, h);
-        g.addColorStop(0, '#0c4a6e');
-        g.addColorStop(1, '#134e4a');
+        g.addColorStop(0, TH.bg[0]);
+        g.addColorStop(1, TH.bg[1]);
         bg(ctx, w, h, g);
 
         ctx.save();
@@ -85,14 +108,38 @@ const Games = (() => {
           const cy = (0.5 + 0.45 * Math.cos(t * 0.11 + i * 2.3)) * h;
           const rr = S * (0.25 + 0.08 * Math.sin(t * 0.4 + i));
           const lg = ctx.createRadialGradient(cx, cy, 0, cx, cy, rr);
-          lg.addColorStop(0, 'rgba(125, 211, 252, 0.10)');
-          lg.addColorStop(1, 'rgba(125, 211, 252, 0)');
+          lg.addColorStop(0, `rgba(${TH.light}, 0.10)`);
+          lg.addColorStop(1, `rgba(${TH.light}, 0)`);
           ctx.fillStyle = lg;
           ctx.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
         }
         ctx.restore();
 
         for (const p of pads) {
+          if (TH.deco === 'reef') {
+            // Seaweed swaying from the bottom plus a starfish here and there.
+            ctx.strokeStyle = 'rgba(34, 197, 94, 0.75)';
+            ctx.lineWidth = S * 0.018;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(p.x, h);
+            for (let k = 1; k <= 6; k++) ctx.lineTo(p.x + Math.sin(t * 1.1 + p.ph + k * 0.7) * S * 0.025 * k * 0.4, h - k * p.r * 0.9);
+            ctx.stroke();
+            emoji(ctx, '⭐', p.x + p.r, h - p.r * 0.5, p.r * 0.5);
+            continue;
+          }
+          if (TH.deco === 'night') {
+            // Fireflies drifting above the dark water.
+            const fx = p.x + Math.sin(t * 0.5 + p.ph) * S * 0.05;
+            const fy = p.y + Math.cos(t * 0.4 + p.ph) * S * 0.04;
+            const a = 0.35 + 0.35 * Math.sin(t * 2 + p.ph);
+            const fg = ctx.createRadialGradient(fx, fy, 0, fx, fy, S * 0.03);
+            fg.addColorStop(0, `rgba(254, 240, 138, ${a})`);
+            fg.addColorStop(1, 'rgba(254, 240, 138, 0)');
+            ctx.fillStyle = fg;
+            ctx.fillRect(fx - S * 0.03, fy - S * 0.03, S * 0.06, S * 0.06);
+            continue;
+          }
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.rotate(p.rot + Math.sin(t * 0.3) * 0.05);
@@ -121,10 +168,15 @@ const Games = (() => {
           ctx.save();
           ctx.translate(f.x, f.y);
           ctx.rotate(f.a);
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
-          ctx.beginPath();
-          ctx.ellipse(L * 0.15, L * 0.18, L, L * 0.42, 0, 0, TAU);
-          ctx.fill();
+          if (TH.glow) {
+            ctx.shadowColor = f.color;
+            ctx.shadowBlur = L * 0.9;
+          } else {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+            ctx.beginPath();
+            ctx.ellipse(L * 0.15, L * 0.18, L, L * 0.42, 0, 0, TAU);
+            ctx.fill();
+          }
           const sw = Math.sin(f.wag) * L * 0.25;
           ctx.fillStyle = f.color;
           ctx.beginPath();
@@ -159,15 +211,26 @@ const Games = (() => {
       { name: 'Yaşıl', c: '#22c55e' }, { name: 'Mavi', c: '#3b82f6' },
       { name: 'Narıncı', c: '#f97316' }, { name: 'Bənövşəyi', c: '#a855f7' },
     ];
+    const SKIES = [
+      { top: '#1e3a8a', bottom: '#0ea5e9', cloud: 'rgba(255, 255, 255, 0.08)' },
+      { top: '#7c2d12', bottom: '#fb923c', cloud: 'rgba(254, 215, 170, 0.12)' },
+      { top: '#0f172a', bottom: '#312e81', cloud: 'rgba(196, 181, 253, 0.07)', stars: true },
+      { top: '#065f46', bottom: '#a7f3d0', cloud: 'rgba(255, 255, 255, 0.12)' },
+    ];
+    const SKY = SKIES[nextOf('balloons', SKIES.length)];
+    const GOLD = { name: 'Qızıl şar!', c: '#fbbf24' };
     let w = 1, h = 1, S = 1, t = 0, timer = 0, score = 0;
     const list = [];
     const bits = [];
     const labels = [];
 
     function spawn() {
-      const col = pick(PALETTE);
-      const r = S * rand(0.07, 0.095);
-      list.push({ x: rand(0.1, 0.9) * w, y: h + r * 1.5, r, col, vy: S * rand(0.07, 0.11), ph: rand(0, TAU) });
+      // Every few pops a golden balloon appears; the pace grows slowly with the score.
+      const gold = score > 0 && score % 8 === 0 && !list.some(b => b.col === GOLD);
+      const col = gold ? GOLD : pick(PALETTE);
+      const r = S * (gold ? 0.11 : rand(0.07, 0.095));
+      const pace = 1 + Math.min(score, 40) * 0.012;
+      list.push({ x: rand(0.1, 0.9) * w, y: h + r * 1.5, r, col, vy: S * rand(0.07, 0.11) * pace, ph: rand(0, TAU) });
     }
 
     function burst(b) {
@@ -191,6 +254,7 @@ const Games = (() => {
           b.x += Math.sin(t * 0.9 + b.ph) * S * 0.03 * dt;
           if (input.hit(b.x, b.y, b.r * 1.15).level > 0.45) {
             burst(b);
+            if (b.col === GOLD) { for (let k = 0; k < 3; k++) burst({ ...b, col: pick(PALETTE) }); Sound.success(); }
             list.splice(i, 1);
             score++;
             Sound.pop();
@@ -204,11 +268,21 @@ const Games = (() => {
       },
       draw(ctx) {
         const g = ctx.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, '#1e3a8a');
-        g.addColorStop(1, '#0ea5e9');
+        g.addColorStop(0, SKY.top);
+        g.addColorStop(1, SKY.bottom);
         bg(ctx, w, h, g);
+        if (SKY.stars) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+          for (let i = 0; i < 40; i++) {
+            const sx = ((i * 97.3) % 100) / 100 * w;
+            const sy = ((i * 53.7) % 60) / 100 * h;
+            ctx.globalAlpha = 0.4 + 0.4 * Math.sin(t * 2 + i);
+            ctx.fillRect(sx, sy, 2, 2);
+          }
+          ctx.globalAlpha = 1;
+        }
 
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.fillStyle = SKY.cloud;
         for (let i = 0; i < 4; i++) {
           const cx = ((i * 0.31 + t * 0.012) % 1.3 - 0.15) * w;
           const cy = (0.15 + i * 0.2) * h;
@@ -514,6 +588,13 @@ const Games = (() => {
   }
 
   function bubbles() {
+    const ROOMS = [
+      { a: '#0f766e', b: '#164e63' },
+      { a: '#e0f2fe', b: '#7dd3fc', tiles: true },
+      { a: '#4c1d95', b: '#db2777' },
+      { a: '#14532d', b: '#65a30d' },
+    ];
+    const ROOM = ROOMS[nextOf('bubbles', ROOMS.length)];
     let w = 1, h = 1, S = 1, t = 0, timer = 0, score = 0;
     const list = [];
     const rings = [];
@@ -546,9 +627,17 @@ const Games = (() => {
       },
       draw(ctx) {
         const g = ctx.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, '#0f766e');
-        g.addColorStop(1, '#164e63');
+        g.addColorStop(0, ROOM.a);
+        g.addColorStop(1, ROOM.b);
         bg(ctx, w, h, g);
+        if (ROOM.tiles) {
+          // Bathroom tiles.
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+          ctx.lineWidth = 1;
+          const ts = S * 0.12;
+          for (let x = 0; x < w; x += ts) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+          for (let y = 0; y < h; y += ts) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        }
         for (const b of list) {
           const hue = (b.hue + t * 40) % 360;
           const rg = ctx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.35, b.r * 0.05, b.x, b.y, b.r);
@@ -817,7 +906,7 @@ const Games = (() => {
   }
 
   function reveal() {
-    const SCENES = ['Kənd evi', 'Dəniz', 'Gecə'];
+    const SCENES = ['Kənd evi', 'Dəniz', 'Gecə', 'Bağ', 'Dənizin dibi'];
     const COLS = 24;
     const ROWS = 14;
     let w = 1, h = 1, S = 1, t = 0, idx = -1, party = 0, pct = 0;
@@ -869,6 +958,29 @@ const Games = (() => {
         c.fillStyle = '#312e81'; c.beginPath(); c.moveTo(W * 0.3, H); c.lineTo(W * 0.62, H * 0.42); c.lineTo(W, H); c.fill();
         c.fillStyle = '#f8fafc'; c.beginPath(); c.moveTo(W * 0.62, H * 0.42); c.lineTo(W * 0.57, H * 0.51); c.lineTo(W * 0.67, H * 0.51); c.fill();
       }
+      if (k === 3) {
+        const g = c.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#bae6fd'); g.addColorStop(0.55, '#f0f9ff'); g.addColorStop(0.55, '#86efac'); g.addColorStop(1, '#16a34a');
+        c.fillStyle = g; c.fillRect(0, 0, W, H);
+        const fl = ['🌷', '🌼', '🌻', '🌸', '🌹'];
+        for (let i = 0; i < 9; i++) emojiOn(c, fl[i % fl.length], W * (0.08 + i * 0.105), H * (0.72 + (i % 2) * 0.12), s * 0.13);
+        emojiOn(c, '🦋', W * 0.3, H * 0.3, s * 0.15);
+        emojiOn(c, '🐝', W * 0.68, H * 0.4, s * 0.11);
+        emojiOn(c, '🌳', W * 0.86, H * 0.42, s * 0.3);
+        emojiOn(c, '☀️', W * 0.12, H * 0.16, s * 0.15);
+      } else if (k === 4) {
+        const g = c.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#0891b2'); g.addColorStop(1, '#1e3a8a');
+        c.fillStyle = g; c.fillRect(0, 0, W, H);
+        c.fillStyle = '#fde68a'; c.beginPath(); c.ellipse(W * 0.5, H * 1.02, W * 0.7, H * 0.16, 0, 0, TAU); c.fill();
+        emojiOn(c, '🐠', W * 0.25, H * 0.35, s * 0.15);
+        emojiOn(c, '🐙', W * 0.7, H * 0.62, s * 0.2);
+        emojiOn(c, '🐢', W * 0.45, H * 0.5, s * 0.17);
+        emojiOn(c, '🐡', W * 0.8, H * 0.25, s * 0.12);
+        emojiOn(c, '🦀', W * 0.18, H * 0.86, s * 0.12);
+        emojiOn(c, '🐚', W * 0.58, H * 0.9, s * 0.1);
+        emojiOn(c, '🌿', W * 0.92, H * 0.82, s * 0.18);
+      }
     }
 
     function setup() {
@@ -891,7 +1003,7 @@ const Games = (() => {
     }
 
     return {
-      resize(nw, nh) { w = nw; h = nh; S = Math.min(w, h); idx = -1; setup(); },
+      resize(nw, nh) { w = nw; h = nh; S = Math.min(w, h); if (idx < 0) idx = nextOf('reveal', SCENES.length) - 1; else idx--; setup(); },
       update(dt, input) {
         t += dt;
         stepBits(bits, dt, S, 0.3);
@@ -1461,8 +1573,35 @@ const Games = (() => {
           { text: 'Sonra evə qayıdırıq.', scene: 'home' },
         ],
       },
+      {
+        title: 'Həkimə gedirik',
+        pages: [
+          { text: 'Bu gün həkimə gedirik.', e: ['🏥'] },
+          { text: 'Həkim məni yoxlayır. Bir az soyuq ola bilər.', e: ['👩‍⚕️', '🩺'] },
+          { text: 'Sakit otururam və nəfəs alıram.', e: ['😌'], pose: 'hands' },
+          { text: 'Sonra evə gedirik. Mən bacardım!', e: ['⭐'], pose: 'up' },
+        ],
+      },
+      {
+        title: 'Saçımı kəsdirirəm',
+        pages: [
+          { text: 'Bərbərə gəldik.', e: ['💈'] },
+          { text: 'Qayçı səs çıxarır. Bu normaldır.', e: ['✂️'] },
+          { text: 'Gözlərimi yumuram və onadək sayıram.', e: ['🔟'], pose: 'hands' },
+          { text: 'Saçım qısa və təmiz oldu!', e: ['🪞', '✨'], pose: 'up' },
+        ],
+      },
+      {
+        title: 'Yatmaq vaxtı',
+        pages: [
+          { text: 'Axşam oldu. Oyuncaqları yığıram.', e: ['🧸', '🧺'] },
+          { text: 'Dişlərimi fırçalayıram.', e: ['🪥'] },
+          { text: 'Yatağıma uzanıram.', e: ['🛏️'], pose: 'hands' },
+          { text: 'Gecən xeyrə! Səhər yenə oynayacağam.', e: ['🌙', '⭐'] },
+        ],
+      },
     ];
-    let w = 1, h = 1, S = 1, t = 0, si = 0, pi = 0, cool = 0, done = 0;
+    let w = 1, h = 1, S = 1, t = 0, si = nextOf('stories', STORIES.length), pi = 0, cool = 0, done = 0;
     const arrow = { hold: 0 };
 
     function house(ctx, x, y, s, wall, roof) {
@@ -1502,13 +1641,18 @@ const Games = (() => {
         ctx.stroke();
       }
     }
-    function scene(ctx, name, x0, y0, sw, sh) {
+    function scene(ctx, name, x0, y0, sw, sh, pg) {
       const s = sh;
       const gy = y0 + sh * 0.88;
       ctx.fillStyle = '#bbf7d0';
       ctx.fillRect(x0, gy, sw, sh * 0.12);
       const cx = x0 + sw / 2;
       const bob = Math.sin(t * 2) * s * 0.01;
+      if (pg && pg.e) {
+        kid(ctx, cx - sw * 0.22, gy, s * 0.55, POSES[pg.pose] || POSES.rest, '#3b82f6');
+        pg.e.forEach((ch, i) => emoji(ctx, ch, cx + sw * (0.12 + i * 0.2), gy - s * 0.38 + bob * (i % 2 ? -1 : 1), s * 0.26));
+        return;
+      }
       switch (name) {
         case 'park':
           slide(ctx, cx, gy, s * 0.9);
@@ -1631,7 +1775,7 @@ const Games = (() => {
         ctx.clip();
         ctx.fillStyle = '#e0f2fe';
         ctx.fillRect(x0, y0, sw, sh);
-        scene(ctx, pg.scene, x0, y0, sw, sh);
+        scene(ctx, pg.scene, x0, y0, sw, sh, pg);
         ctx.restore();
         textLine(ctx, st.title, w / 2 - shift, h * 0.08, S * 0.045, '#92400e', 800);
         textLine(ctx, pg.text, w / 2 - shift, y0 + sh + S * 0.08, S * 0.05, '#1f2937', 700);
@@ -1667,9 +1811,11 @@ const Games = (() => {
       { title: 'Əl yuma', steps: [['🚰', 'Suyu aç'], ['💧', 'Əllərini islat'], ['🧼', 'Sabun götür'], ['👐', 'Əllərini ovuşdur'], ['🚿', 'Sabunu yu'], ['🧻', 'Əllərini qurula']] },
       { title: 'Diş fırçalama', steps: [['🪥', 'Fırçanı götür'], ['🧴', 'Pasta sıx'], ['😁', 'Dişlərini fırçala'], ['🥛', 'Ağzını çalxala'], ['🚰', 'Fırçanı yu'], ['✅', 'Yerinə qoy']] },
       { title: 'Geyinmə', steps: [['👕', 'Köynəyi geyin'], ['👖', 'Şalvarı geyin'], ['🧦', 'Corabı geyin'], ['👟', 'Ayaqqabını geyin'], ['🧥', 'Gödəkçəni geyin'], ['🎒', 'Çantanı götür']] },
+      { title: 'Yemək vaxtı', steps: [['🧼', 'Əllərini yu'], ['🪑', 'Stula otur'], ['🍽️', 'Boşqabı götür'], ['🥄', 'Qaşığı götür'], ['😋', 'Yeməyini ye'], ['🧻', 'Ağzını sil']] },
+      { title: 'Oyuncaqları yığ', steps: [['🧸', 'Ayıcığı götür'], ['🚗', 'Maşını götür'], ['🧩', 'Pazlı yığ'], ['📚', 'Kitabı rəfə qoy'], ['🧺', 'Səbətə qoy'], ['✅', 'Hamısı yerində']] },
     ];
     const HINT_AFTER = 6;
-    let w = 1, h = 1, S = 1, t = 0, ti = 0, cur = 0, idle = 0, hinted = false, party = 0;
+    let w = 1, h = 1, S = 1, t = 0, ti = nextOf('steps', TASKS.length), cur = 0, idle = 0, hinted = false, party = 0;
     let stones = [];
     const bits = [];
 
