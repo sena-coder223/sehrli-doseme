@@ -169,7 +169,7 @@
   let choice = [];
 
   function play(def, chosen = false) {
-    if (def.id === 'lesson' ? !License.isPro() : !License.canPlay(def.id)) { openAccess(); return; }
+    if (def.id === 'lesson' ? !License.isPro() : !License.canPlay(def.id)) { openAccess(def.id === 'lesson'); return; }
     Sound.unlock();
     current = def;
     game = def.create();
@@ -399,20 +399,23 @@
       $('openAccess').classList.add('primary');
     }
     $('landing').classList.toggle('compact', !!lic);
-    $('openProBtn').classList.toggle('hidden', !pro);
+    $('openProBtn').classList.remove('hidden');
+    $('openProBtn').textContent = pro ? 'Mütəxəssis rejimi' : '🔒 Mütəxəssis rejimi';
     $('rirBtn').classList.toggle('hidden', !(settings.proRir && pro));
     const box = $('licBox');
     box.classList.toggle('hidden', !lic);
     if (lic) $('licInfo').textContent = `${lic.name} · ${License.TIER_NAMES[lic.tier]} paketi · ${lic.exp} tarixinədək aktivdir.`;
-    $('codeForm').classList.toggle('hidden', !!lic);
-    $('reqForm').classList.toggle('hidden', !!lic);
+    $('codeForm').classList.toggle('hidden', pro);
+    $('reqForm').classList.toggle('hidden', pro);
     if (!pro && !screens.pro.classList.contains('hidden')) show('menu');
   }
 
   const OWNER_WA = '994552107111';
 
-  function openAccess() {
+  function openAccess(forPro = false) {
     $('reqWa').classList.add('hidden');
+    $('proHint').classList.toggle('hidden', forPro !== true);
+    if (forPro === true) $('reqTier').value = 'mutexessis';
     $('codeMsg').textContent = '';
     $('reqMsg').textContent = '';
     show('access');
@@ -447,7 +450,10 @@
     $('openAccess').addEventListener('click', openAccess);
     $('landAccess').addEventListener('click', openAccess);
     $('closeAccess').addEventListener('click', () => show('menu'));
-    $('openProBtn').addEventListener('click', () => { Report.abc.render($('abcBody'), settings.child); show('pro'); });
+    $('openProBtn').addEventListener('click', () => {
+      if (!License.isPro()) { openAccess(true); return; }
+      Report.abc.render($('abcBody'), settings.child); show('pro');
+    });
     $('licLogout').addEventListener('click', () => {
       if (confirm('Paket bu cihazdan silinsin? Yenidən açmaq üçün kod lazım olacaq.')) License.logout();
     });
