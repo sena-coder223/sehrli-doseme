@@ -8,7 +8,48 @@ const Games = (() => {
   let overlay = false;
   let calm = false;
   let tracker = null;
-  const track = (kind, detail) => { if (tracker) tracker(kind, detail); };
+  // Levels: success raises the level (1-3), three misses in a row quietly lower it,
+  // so the child keeps succeeding (errorless learning). Each game remembers its level
+  // for the rest of the session. Only counted during real play (tracker set).
+  const levelMem = {};
+  const freshLevel = (id, need) => ({ id, need, n: need ? (levelMem[id] || 1) : 1, ok: 0, miss: 0, show: 0 });
+  let LV = freshLevel('', 0);
+  const L = () => LV.n;
+  function levelStep(kind) {
+    if (!LV.need) return;
+    if (kind === 'ok') {
+      LV.miss = 0;
+      if (++LV.ok >= LV.need && LV.n < 3) {
+        LV.n++; LV.ok = 0; LV.show = 2.6; levelMem[LV.id] = LV.n;
+        Sound.success();
+        tracker('note', `səviyyə ${LV.n}`);
+      }
+    } else if (kind === 'miss') {
+      if (++LV.miss >= 3 && LV.n > 1) {
+        LV.n--; LV.ok = 0; LV.miss = 0; levelMem[LV.id] = LV.n;
+        tracker('note', `səviyyə ${LV.n} (asanlaşdı)`);
+      }
+    }
+  }
+  const track = (kind, detail) => { if (tracker) { tracker(kind, detail); levelStep(kind); } };
+  function drawLevel(ctx, w, h, dt) {
+    if (LV.show <= 0) return;
+    LV.show = Math.max(0, LV.show - dt);
+    const S = Math.min(w, h);
+    const a = Math.min(1, LV.show * 2, (2.6 - LV.show) * 4);
+    const k = 1 + 0.15 * Math.max(0, 1 - (2.6 - LV.show) * 3);
+    const bw = S * 0.78 * k, bh = S * 0.15 * k, x = (w - bw) / 2, y = h * 0.4 - bh / 2;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    ctx.beginPath(); ctx.roundRect(x, y, bw, bh, bh / 2); ctx.fill();
+    ctx.strokeStyle = '#facc15'; ctx.lineWidth = S * 0.008; ctx.stroke();
+    ctx.fillStyle = '#fde047';
+    ctx.font = `900 ${Math.round(bh * 0.5)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(`Səviyyə ${LV.n} ` + '⭐'.repeat(LV.n), w / 2, y + bh / 2);
+    ctx.restore();
+  }
   function bg(ctx, w, h, fill) {
     ctx.save();
     if (overlay) ctx.globalAlpha = 0.35;
@@ -228,8 +269,8 @@ const Games = (() => {
       // Every few pops a golden balloon appears; the pace grows slowly with the score.
       const gold = score > 0 && score % 8 === 0 && !list.some(b => b.col === GOLD);
       const col = gold ? GOLD : pick(PALETTE);
-      const r = S * (gold ? 0.11 : rand(0.07, 0.095));
-      const pace = 1 + Math.min(score, 40) * 0.012;
+      const r = S * (gold ? 0.11 : rand(0.07, 0.095) * [1, 1, 0.85, 0.72][L()]);
+      const pace = (1 + Math.min(score, 40) * 0.012) * [1, 1, 1.1, 1.25][L()];
       list.push({ x: rand(0.1, 0.9) * w, y: h + r * 1.5, r, col, vy: S * rand(0.07, 0.11) * pace, ph: rand(0, TAU) });
     }
 
@@ -251,7 +292,7 @@ const Games = (() => {
         for (let i = list.length - 1; i >= 0; i--) {
           const b = list[i];
           b.y -= b.vy * dt;
-          b.x += Math.sin(t * 0.9 + b.ph) * S * 0.03 * dt;
+          b.x += Math.sin(t * 0.9 + b.ph) * S * 0.03 * [1, 1, 2.5, 4][L()] * dt;
           if (input.hit(b.x, b.y, b.r * 1.15).level > 0.45) {
             burst(b);
             if (b.col === GOLD) { for (let k = 0; k < 3; k++) burst({ ...b, col: pick(PALETTE) }); Sound.success(); }
@@ -397,9 +438,16 @@ const Games = (() => {
           if (party <= 0) { confetti.length = 0; level = level % 10 + 1; setup(); }
           return;
         }
+        const drift = [0, 0, 0.05, 0.1][L()];
         for (const s of items) {
           if (s.taken) continue;
-          if (input.hit(s.x, s.y, S * 0.11).here > 0.45) {
+          if (drift) {
+            s.x += Math.cos(t * 0.7 + s.ph) * S * drift * dt;
+            s.y += Math.sin(t * 0.9 + s.ph * 1.3) * S * drift * dt;
+            s.x = Math.min(w * 0.93, Math.max(w * 0.07, s.x));
+            s.y = Math.min(h * 0.9, Math.max(h * 0.26, s.y));
+          }
+          if (input.hit(s.x, s.y, S * (L() === 3 ? 0.09 : 0.11)).here > 0.45) {
             s.taken = true;
             const to = slotPos(got);
             flying.push({ x: s.x, y: s.y, sx: s.x, sy: s.y, tx: to.x, ty: to.y, p: 0 });
@@ -485,7 +533,7 @@ const Games = (() => {
           ctx.fillText(`${WORDS[level - 1][0].toUpperCase() + WORDS[level - 1].slice(1)} ulduz topla`, w / 2, h * 0.95);
         }
       },
-      hud: () => `Səviyyə ${level}`,
+      hud: () => `Say: ${level}`,
     };
   }
 
@@ -600,8 +648,8 @@ const Games = (() => {
     const rings = [];
 
     function spawn() {
-      const r = S * rand(0.045, 0.09);
-      list.push({ x: rand(0.08, 0.92) * w, y: h + r, r, vy: S * rand(0.035, 0.07), ph: rand(0, TAU), hue: rand(0, 360) });
+      const r = S * rand(0.045, 0.09) * [1, 1, 0.8, 0.65][L()];
+      list.push({ x: rand(0.08, 0.92) * w, y: h + r, r, vy: S * rand(0.035, 0.07) * [1, 1, 1.25, 1.5][L()], ph: rand(0, TAU), hue: rand(0, 360) });
     }
 
     return {
@@ -613,7 +661,7 @@ const Games = (() => {
         for (let i = list.length - 1; i >= 0; i--) {
           const b = list[i];
           b.y -= b.vy * dt;
-          b.x += Math.sin(t * 0.8 + b.ph) * S * 0.04 * dt;
+          b.x += Math.sin(t * 0.8 + b.ph) * S * 0.04 * [1, 1, 1.5, 2.2][L()] * dt;
           if (input.hit(b.x, b.y, b.r).level > 0.45) {
             rings.push({ x: b.x, y: b.y, r: b.r, life: 1, hue: b.hue });
             list.splice(i, 1);
@@ -722,7 +770,8 @@ const Games = (() => {
       prompted = false;
       items = [];
       // Behavioral momentum: two easy rounds (one distractor), then a harder one.
-      const n = round++ % 3 === 2 ? 9 : 4;
+      // Level 2: more distractors; level 3: a full field and the pieces drift slowly.
+      const n = L() === 1 ? (round++ % 3 === 2 ? 9 : 4) : L() === 2 ? (round++ % 2 ? 9 : 6) : 10;
       const minD = S * 0.19;
       for (let i = 0, tries = 0; items.length < n && tries < 1500; tries++) {
         const x = rand(0.1, 0.9) * w;
@@ -753,8 +802,13 @@ const Games = (() => {
         }
         idle += dt;
         if (idle > PROMPT_AFTER && !prompted) { prompted = true; track('hint'); }
+        const move = L() === 3 ? S * 0.035 : 0;
         for (const o of items) {
           if (o.done) continue;
+          if (move) {
+            o.x = Math.min(w * 0.93, Math.max(w * 0.07, o.x + Math.cos(t * 0.6 + o.ph) * move * dt));
+            o.y = Math.min(h * 0.92, Math.max(h * 0.22, o.y + Math.sin(t * 0.5 + o.ph * 2) * move * dt));
+          }
           o.wob = Math.max(0, o.wob - dt * 1.5);
           if (input.hit(o.x, o.y, S * 0.075).level < 0.45) continue;
           if (o.good) {
@@ -1015,7 +1069,7 @@ const Games = (() => {
         cctx.globalCompositeOperation = 'destination-out';
         let wiped = false;
         input.active((x, y, a) => {
-          const r = S * 0.07 * a;
+          const r = S * [0, 0.07, 0.055, 0.045][L()] * a;
           const g = cctx.createRadialGradient(x, y, 0, x, y, r);
           g.addColorStop(0, 'rgba(0, 0, 0, 1)');
           g.addColorStop(1, 'rgba(0, 0, 0, 0)');
@@ -1031,7 +1085,7 @@ const Games = (() => {
           for (let i = 0; i < cleared.length; i++) n += cleared[i];
           pct = n / cleared.length;
           Sound.soft(Math.floor(pct * 8));
-          if (pct >= 0.8) {
+          if (pct >= [0, 0.8, 0.85, 0.9][L()]) {
             party = 3.2;
             cctx.globalCompositeOperation = 'source-over';
             cctx.clearRect(0, 0, cover.width, cover.height);
@@ -1068,7 +1122,20 @@ const Games = (() => {
     }
     // On a portrait phone the pitch turns: goals go to the top and bottom.
     const vert = () => h > w;
-    const goalH = () => (vert() ? w : h) * 0.36;
+    const goalH = () => (vert() ? w : h) * (L() === 3 ? 0.3 : 0.36);
+    // Goalkeepers slide along both goal mouths from level 2; faster at level 3.
+    const keepers = () => {
+      if (L() < 2) return [];
+      const top = ((vert() ? w : h) - goalH()) / 2;
+      const len = goalH() * 0.42;
+      const sp = L() === 3 ? 1.5 : 0.9;
+      const span = vert() ? h : w;
+      return [0, 1].map(side => ({
+        along: top + goalH() * (0.5 + 0.34 * Math.sin(t * sp + side * 2.1)),
+        across: side ? span - goalD() * 1.9 : goalD() * 1.9,
+        len, side,
+      }));
+    };
     const goalD = () => S * 0.06;
 
     return {
@@ -1097,6 +1164,17 @@ const Games = (() => {
         }
         ball.x += ball.vx * dt;
         ball.y += ball.vy * dt;
+        for (const k of keepers()) {
+          const bAlong = vert() ? ball.x : ball.y;
+          const bAcross = vert() ? ball.y : ball.x;
+          const thick = goalD() * 0.7;
+          if (Math.abs(bAlong - k.along) < k.len / 2 + R * 0.6 && Math.abs(bAcross - k.across) < thick + R) {
+            const out = k.side ? k.across - thick - R : k.across + thick + R;
+            if (vert()) { ball.y = out; ball.vy = (k.side ? -1 : 1) * Math.abs(ball.vy) * 0.7; }
+            else { ball.x = out; ball.vx = (k.side ? -1 : 1) * Math.abs(ball.vx) * 0.7; }
+            if (kickCool <= 0.15) { Sound.soft(2); kickCool = 0.3; }
+          }
+        }
         const fr = Math.pow(0.45, dt);
         ball.vx *= fr;
         ball.vy *= fr;
@@ -1146,6 +1224,13 @@ const Games = (() => {
         ctx.strokeStyle = '#fff';
         ctx.lineWidth = Math.max(3, S * 0.01);
         goals.forEach(g => ctx.strokeRect(...g));
+        for (const k of keepers()) {
+          const thick = goalD() * 0.7;
+          const kx = v ? k.along : k.across, ky = v ? k.across : k.along;
+          const kw = v ? k.len : thick * 2, kh = v ? thick * 2 : k.len;
+          rr(ctx, kx - kw / 2, ky - kh / 2, kw, kh, Math.min(kw, kh) / 2, '#f97316', '#fff', Math.max(2, S * 0.005));
+          emoji(ctx, '🧤', kx, ky, Math.min(kw, kh) * 1.1);
+        }
 
         const R = S * 0.055;
         ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
@@ -1345,8 +1430,10 @@ const Games = (() => {
     const bits = [];
 
     function next() {
-      let n = Math.floor(rand(0, MOVES.length));
-      if (n === idx) n = (n + 1) % MOVES.length;
+      // Level 1 uses the three easiest moves; later levels use all and ask to hold longer.
+      const pool = L() === 1 ? 3 : MOVES.length;
+      let n = Math.floor(rand(0, pool));
+      if (n === idx) n = (n + 1) % pool;
       idx = n;
       phase = 'watch';
       pt = 0;
@@ -1376,7 +1463,7 @@ const Games = (() => {
           return;
         }
         if (phase === 'watch') {
-          if (pt > 3.4) { phase = 'do'; pt = 0; }
+          if (pt > (L() === 3 ? 2.8 : 3.4)) { phase = 'do'; pt = 0; }
           return;
         }
         const move = MOVES[idx];
@@ -1391,7 +1478,7 @@ const Games = (() => {
         const all = move.zones.every(k => seen[k] > 0);
         prog = all ? prog + dt : Math.max(0, prog - dt * 0.4);
         if (!hinted && pt > HINT_AFTER) { hinted = true; track('hint'); }
-        if (prog >= 1.2) {
+        if (prog >= [0, 1.2, 1.8, 2.5][L()]) {
           party = 2.4;
           praise = pick(PRAISE);
           Sound.success();
@@ -1469,7 +1556,7 @@ const Games = (() => {
   // Differential reinforcement: moving freely is fine, and holding still
   // when the music stops is what earns the star.
   function statue() {
-    const NEED = 2.5;
+    let NEED = 2.5;
     let w = 1, h = 1, S = 1, t = 0, phase = 'dance', left = 5, still = 0, moved = false, stars = 0, beat = 0, flash = 0;
     const spots = Array.from({ length: 6 }, (_, i) => ({ ph: i * 1.1, hue: i * 60 }));
 
@@ -1487,7 +1574,7 @@ const Games = (() => {
           left -= dt;
           beat -= dt;
           if (beat <= 0) { beat = 0.38; Sound.note(Math.floor(rand(0, 8))); }
-          if (left <= 0) { phase = 'stop'; still = 0; moved = false; Sound.splash(); }
+          if (left <= 0) { phase = 'stop'; still = 0; moved = false; NEED = [0, 2.5, 4, 5.5][L()]; Sound.splash(); }
           return;
         }
         const n = busy(input);
@@ -1814,7 +1901,8 @@ const Games = (() => {
       { title: 'Yemək vaxtı', steps: [['🧼', 'Əllərini yu'], ['🪑', 'Stula otur'], ['🍽️', 'Boşqabı götür'], ['🥄', 'Qaşığı götür'], ['😋', 'Yeməyini ye'], ['🧻', 'Ağzını sil']] },
       { title: 'Oyuncaqları yığ', steps: [['🧸', 'Ayıcığı götür'], ['🚗', 'Maşını götür'], ['🧩', 'Pazlı yığ'], ['📚', 'Kitabı rəfə qoy'], ['🧺', 'Səbətə qoy'], ['✅', 'Hamısı yerində']] },
     ];
-    const HINT_AFTER = 6;
+    // Prompt fading: the hint waits longer as the level rises.
+    const hintAfter = () => 6 * [1, 1, 1.6, 2.2][L()];
     let w = 1, h = 1, S = 1, t = 0, ti = nextOf('steps', TASKS.length), cur = 0, idle = 0, hinted = false, party = 0;
     let stones = [];
     const bits = [];
@@ -1838,7 +1926,7 @@ const Games = (() => {
           return;
         }
         idle += dt;
-        if (idle > HINT_AFTER && !hinted) { hinted = true; track('hint'); }
+        if (idle > hintAfter() && !hinted) { hinted = true; track('hint'); }
         const s = stones[cur];
         if (input.hit(s.x, s.y, S * 0.07).level > 0.45) {
           track('ok', TASKS[ti].steps[cur][1]);
@@ -1873,12 +1961,12 @@ const Games = (() => {
         stones.forEach((s, i) => {
           const isCur = i === cur && party <= 0;
           const doneStep = i < cur;
-          const pulse = isCur ? (Math.sin(t * (idle > HINT_AFTER ? 7 : 3)) + 1) / 2 : 0;
+          const pulse = isCur ? (Math.sin(t * (idle > hintAfter() ? 7 : 3)) + 1) / 2 : 0;
           ctx.fillStyle = doneStep ? '#14b8a6' : isCur ? '#fef08a' : '#e2e8f0';
           ctx.beginPath();
           ctx.ellipse(s.x, s.y, r * (1 + pulse * 0.12), r * 0.8 * (1 + pulse * 0.12), 0, 0, TAU);
           ctx.fill();
-          if (isCur && idle > HINT_AFTER) {
+          if (isCur && idle > hintAfter()) {
             ctx.strokeStyle = '#f59e0b';
             ctx.lineWidth = S * 0.008;
             ctx.beginPath();
@@ -2398,14 +2486,14 @@ const Games = (() => {
       method: 'Sensor inteqrasiya',
     },
     {
-      id: 'balloons', title: 'Rəngli şarlar', create: balloons,
+      id: 'balloons', levels: 12, title: 'Rəngli şarlar', create: balloons,
       desc: 'Şarlar yuxarı qalxır. Toxunanda partlayır və rəngin adı ekranda görünür.',
       goal: 'Rənglər, göz–əl koordinasiyası',
       method: 'Hərəkət və məşq',
     },
     {
-      id: 'stars', title: 'Ulduz say', create: stars,
-      desc: 'Hər səviyyədə 1-dən 10-a qədər ulduz. Hamısını yığanda say və sözü göstərilir.',
+      id: 'stars', levels: 10, title: 'Ulduz say', create: stars,
+      desc: 'Hər turda 1-dən 10-a qədər ulduz. Hamısını yığanda say və sözü göstərilir.',
       goal: 'Saymaq, növbəli hərəkət',
       method: 'Vizual dəstək · Möhkəmləndirmə',
     },
@@ -2416,19 +2504,19 @@ const Games = (() => {
       method: 'Sensor inteqrasiya',
     },
     {
-      id: 'bubbles', title: 'Sabun köpükləri', create: bubbles,
+      id: 'bubbles', levels: 15, title: 'Sabun köpükləri', create: bubbles,
       desc: 'Köpüklər yavaş-yavaş qalxır. Toxunanda partlayıb yumşaq səs çıxarır.',
       goal: 'Vizual izləmə, sakitləşmə',
       method: 'Sensor inteqrasiya',
     },
     {
-      id: 'colors', title: 'Rəngi tap', create: () => hunt('color'),
+      id: 'colors', levels: 6, title: 'Rəngi tap', create: () => hunt('color'),
       desc: 'Yuxarıda bir rəng yazılır. Yalnız o rəngdəki dairələr partlayır.',
       goal: 'Rəngləri tanımaq, diqqət',
       method: 'DTT · İpucu · Asandan çətinə',
     },
     {
-      id: 'shapes', title: 'Fiqurlar', create: () => hunt('shape'),
+      id: 'shapes', levels: 6, title: 'Fiqurlar', create: () => hunt('shape'),
       desc: 'Dairə, kvadrat, üçbucaq, ulduz, ürək. Adı çəkilən fiquru tapmaq lazımdır.',
       goal: 'Formaları tanımaq, təlimata əməl',
       method: 'DTT · İpucu · Asandan çətinə',
@@ -2440,25 +2528,25 @@ const Games = (() => {
       method: 'Musiqi ilə müdaxilə',
     },
     {
-      id: 'reveal', title: 'Gizli şəkil', create: reveal,
+      id: 'reveal', levels: 2, title: 'Gizli şəkil', create: reveal,
       desc: 'Boz örtüyün altında şəkil gizlənib. Hərəkət etdikcə örtük silinir.',
       goal: 'Diqqət, iri motorika',
       method: 'Hərəkət · Möhkəmləndirmə',
     },
     {
-      id: 'football', title: 'Futbol', create: football,
+      id: 'football', levels: 3, title: 'Futbol', create: football,
       desc: 'Topu vur və iki qapıdan birinə sal. Hər qol bayramla qeyd olunur.',
       goal: 'İri motorika, istiqamət',
       method: 'Hərəkət və məşq',
     },
     {
-      id: 'mimic', title: 'Məni təkrarla', create: mimic,
+      id: 'mimic', levels: 3, title: 'Məni təkrarla', create: mimic,
       desc: 'Əvvəl qısa nümunə göstərilir, sonra uşaq hərəkəti təkrarlayır. Güzgü rejimində ən yaxşı işləyir.',
       goal: 'Təqlid, bədən sxemi',
       method: 'Modelləşdirmə · Video nümunə',
     },
     {
-      id: 'statue', title: 'Heykəl', create: statue,
+      id: 'statue', levels: 3, title: 'Heykəl', create: statue,
       desc: 'Musiqi çalanda rəqs, susanda hərəkətsiz durmaq. Ulduzu yalnız dayanmaq qazandırır.',
       goal: 'Özünü idarə, impulsa nəzarət',
       method: 'Diferensial möhkəmləndirmə',
@@ -2470,7 +2558,7 @@ const Games = (() => {
       method: 'Sosial hekayə',
     },
     {
-      id: 'steps', title: 'Addım-addım', create: steps,
+      id: 'steps', levels: 8, title: 'Addım-addım', create: steps,
       desc: 'Əl yuma, diş fırçalama və geyinmə daşlar üzərində ardıcıl addımlara bölünüb.',
       goal: 'Özünəxidmət, ardıcıllıq',
       method: 'Tapşırıq analizi · İpucu',
@@ -2494,12 +2582,31 @@ const Games = (() => {
       method: 'Koqnitiv-davranış strategiyası',
     },
   ];
+  // Every game shares the level banner and shows its level next to the score.
+  list.forEach(def => {
+    const make = def.create;
+    def.create = () => {
+      LV = freshLevel(def.id, def.levels || 0);
+      const g = make();
+      let gw = 1, gh = 1, last = 0;
+      const resize = g.resize, draw = g.draw, hud = g.hud;
+      g.resize = (nw, nh) => { gw = nw; gh = nh; resize(nw, nh); };
+      g.draw = ctx => {
+        draw(ctx);
+        const now = performance.now() / 1000;
+        drawLevel(ctx, gw, gh, last ? Math.min(0.1, now - last) : 0);
+        last = now;
+      };
+      if (def.levels) g.hud = () => `${hud ? hud() + ' · ' : ''}Səviyyə ${LV.n}`;
+      return g;
+    };
+  });
   list.setOverlay = v => { overlay = !!v; };
   list.setCalm = v => { calm = !!v; };
   list.setTracker = fn => { tracker = fn; };
   list.lesson = (setId, trials, delay) => ({
     id: 'lesson', title: `Dərs: ${(LESSON_SETS[setId] || LESSON_SETS.color).title}`,
-    create: () => lesson(setId, trials, delay),
+    create: () => { LV = freshLevel('', 0); return lesson(setId, trials, delay); },
   });
   return list;
 })();
