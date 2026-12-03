@@ -71,11 +71,12 @@ const Report = (() => {
   function render(root, child) {
     root.replaceChildren();
     const list = all().filter(s => sameChild(s, child));
+    const plays = list.filter(s => s.game !== 'fidelity');
 
-    const total = list.reduce((a, s) => ({ sec: a.sec + s.sec, ok: a.ok + s.ok, miss: a.miss + s.miss, hint: a.hint + s.hint }), { sec: 0, ok: 0, miss: 0, hint: 0 });
+    const total = plays.reduce((a, s) => ({ sec: a.sec + s.sec, ok: a.ok + s.ok, miss: a.miss + s.miss, hint: a.hint + s.hint }), { sec: 0, ok: 0, miss: 0, hint: 0 });
     const stats = el('div', 'stats');
     [
-      ['Seans', String(list.length)],
+      ['Seans', String(plays.length)],
       ['Ümumi vaxt', fmtTime(total.sec)],
       ['Uğurlu', String(total.ok)],
       ['Səhv', String(total.miss)],
@@ -235,8 +236,17 @@ const Report = (() => {
     store(list);
   }
 
+  // Fidelity check results are saved as their own row in the child's report.
+  function fidelity(child, items) {
+    const list = all();
+    const notes = {};
+    items.forEach(t => { notes[t] = 1; });
+    list.push({ at: Date.now(), game: 'fidelity', title: 'Sədaqət yoxlaması', child: child || '', chosen: false, sec: 0, ok: 0, miss: 0, hint: 0, notes });
+    store(list);
+  }
+
   return {
-    start, track, finish, annotate, todayStars, render, csv, clear, active: () => !!cur,
+    start, track, finish, annotate, fidelity, todayStars, render, csv, clear, active: () => !!cur,
     abc: { add: abcAdd, render: abcRender, csv: abcCsv, clear: abcClear },
   };
 })();

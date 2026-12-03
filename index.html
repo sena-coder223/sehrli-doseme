@@ -281,6 +281,8 @@
       </select>
       <input id="tokenReward" type="text" maxlength="30" autocomplete="off" placeholder="Mükafat: məsələn, sabun köpüyü" aria-label="Mükafat">
     </div>
+    <label class="toggle"><input id="tokenAuto" type="checkbox"> <span>Hədəfi avtomatik artır</span></label>
+    <small class="hint">Uşaq lövhəni ardıcıl 3 dəfə doldurandan sonra hədəf özü artır: 3 → 5 → 10 ulduz. Belə mükafat tədricən seyrəlir və uşaq daha uzun işləməyə öyrəşir. Hər artım hesabata yazılır. Uşağın adı dəyişəndə sayğac sıfırlanır.</small>
 
     <h3>Dərs rejimi · Direct Instruction</h3>
     <p class="note">Hər addım üç mərhələdən keçir: tətbiq göstərir, uşaq köməklə toxunur, sonra özü tapır. Səhv və ya cavabsız qalan addım yenidən “Göstər” mərhələsindən başlayır.</p>
@@ -826,7 +828,9 @@
         </ul>
       </details>
       <p class="note">Direct Instruction, sönmə (extinction), naturalistik müdaxilə, sosial bacarıq təlimi və Ayres sensor inteqrasiyası tətbiqdə yoxdur. Bunları yalnız müvafiq hazırlığı olan mütəxəssis canlı aparır. Sönməni BCBA səviyyəli mütəxəssis fərdi plan əsasında tətbiq etməlidir, çünki əvvəlcə davranış güclənə bilər.</p>
-      <div class="row"><button id="fidClear" class="btn" type="button">İşarələri təmizlə</button></div>
+      <p class="hint">“Hesabata yaz” işarələnmiş praktikaların faizini uşağın seans hesabatına ayrıca sətir kimi yazır və işarələri təmizləyir. Yalnız ən azı bir addımı işarələnmiş praktikalar yazılır.</p>
+      <div class="row"><button id="fidSave" class="btn primary" type="button">Hesabata yaz</button><button id="fidClear" class="btn" type="button">İşarələri təmizlə</button></div>
+      <p id="fidMsg" class="form-msg hidden" role="status"></p>
     </details>
 
     <div class="row"><button id="closeProGuide" class="btn primary" type="button">Mütəxəssis panelinə qayıt</button></div>

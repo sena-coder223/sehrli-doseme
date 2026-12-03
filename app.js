@@ -10,7 +10,7 @@
   const hudText = $('hudText');
 
   const settings = Object.assign(
-    { sensitivity: 0.5, sound: true, debug: false, deviceId: '', corners: null, mirror: false, view: 'projector', calm: false, sessionMin: 0, child: '', proFct: false, proRir: false, breakSec: 60, lessonSet: 'color', lessonTrials: 10, lessonDelay: 0, proToken: false, tokenGoal: 5, tokenReward: '', sched: [], proSelf: false, selfGoal: '' },
+    { sensitivity: 0.5, sound: true, debug: false, deviceId: '', corners: null, mirror: false, view: 'projector', calm: false, sessionMin: 0, child: '', proFct: false, proRir: false, breakSec: 60, lessonSet: 'color', lessonTrials: 10, lessonDelay: 0, proToken: false, tokenGoal: 5, tokenReward: '', sched: [], proSelf: false, selfGoal: '', tokenAuto: true, tokenFills: 0 },
     load()
   );
 
@@ -82,6 +82,7 @@
     $('tokenGoal').value = String(settings.tokenGoal);
     $('tokenReward').value = settings.tokenReward || '';
     $('proSelf').checked = !!settings.proSelf;
+    $('tokenAuto').checked = settings.tokenAuto !== false;
     $('selfGoal').value = settings.selfGoal || '';
     renderSchedEdit();
     $('rirBtn').classList.toggle('hidden', !(settings.proRir && License.isPro()));
@@ -214,8 +215,24 @@
   const tokenOn = () => settings.proToken && License.isPro();
   const tokenGoal = () => Number(settings.tokenGoal) || 5;
   const rewardText = () => (settings.tokenReward || '').trim() || 'Sevdiyin şey';
+  // Reinforcement thinning: after three full boards in a row the goal grows 3 -> 5 -> 10.
+  const TOKEN_STEPS = [3, 5, 10];
+  function thinTokens() {
+    if (settings.tokenAuto === false) return;
+    settings.tokenFills = (Number(settings.tokenFills) || 0) + 1;
+    const g = tokenGoal();
+    const next = TOKEN_STEPS.find(v => v > g);
+    if (settings.tokenFills >= 3 && next) {
+      settings.tokenGoal = next;
+      settings.tokenFills = 0;
+      $('tokenGoal').value = String(next);
+      Report.track('note', `lövhə hədəfi ${next} ulduza qalxdı`);
+    }
+    save();
+  }
   function startReward() {
     Report.track('note', `lövhə doldu: ${rewardText()}`);
+    thinTokens();
     rewardLeft = 6;
     mode = 'reward';
     hudText.textContent = '';
@@ -403,6 +420,29 @@
         try { localStorage.setItem(FID_KEY, JSON.stringify(saved)); } catch { /* storage full or blocked */ }
         score();
       });
+    });
+    $('fidSave').addEventListener('click', () => {
+      const msg = $('fidMsg');
+      msg.classList.remove('hidden');
+      if (!settings.child) { msg.textContent = 'Əvvəlcə mütəxəssis panelində uşağın adını yazın.'; return; }
+      const items = [];
+      document.querySelectorAll('[data-fid-score]').forEach(el => {
+        const id = el.dataset.fidScore;
+        const mine = boxes.filter(b => b.dataset.fid.split('-')[0] === id);
+        const n = mine.filter(b => b.checked).length;
+        if (!n) return;
+        const name = el.closest('summary').firstChild.textContent.trim();
+        const pct = Math.round((n / mine.length) * 100);
+        items.push(`sədaqət ${name}: ${pct}%${pct < 80 ? ' (aşağı)' : ''}`);
+      });
+      if (!items.length) { msg.textContent = 'Heç bir addım işarələnməyib.'; return; }
+      Report.fidelity(settings.child, items);
+      saved = {};
+      try { localStorage.removeItem(FID_KEY); } catch { /* ignore */ }
+      boxes.forEach(b => { b.checked = false; });
+      score();
+      msg.textContent = `${settings.child} üçün hesabata yazıldı: ${items.length} praktika.`;
+      if (typeof renderReport === 'function') renderReport();
     });
     $('fidClear').addEventListener('click', () => {
       saved = {};
@@ -981,6 +1021,7 @@
     $('closeProGuide').addEventListener('click', () => show('pro'));
     $('childName').addEventListener('input', e => {
       settings.child = e.target.value.trim();
+      settings.tokenFills = 0;
       save();
       $('proChild').value = settings.child;
       renderReport();
@@ -995,6 +1036,7 @@
     });
     const setChild = v => {
       settings.child = v.trim();
+      settings.tokenFills = 0;
       save();
       $('childName').value = settings.child;
       $('proChild').value = settings.child;
@@ -1016,7 +1058,8 @@
     bindFidelity();
     $('proSelf').addEventListener('change', e => { settings.proSelf = e.target.checked; save(); });
     $('selfGoal').addEventListener('input', e => { settings.selfGoal = e.target.value.trim(); save(); });
-    $('tokenGoal').addEventListener('change', e => { settings.tokenGoal = Number(e.target.value) || 5; save(); });
+    $('tokenGoal').addEventListener('change', e => { settings.tokenGoal = Number(e.target.value) || 5; settings.tokenFills = 0; save(); });
+    $('tokenAuto').addEventListener('change', e => { settings.tokenAuto = e.target.checked; settings.tokenFills = 0; save(); });
     $('tokenReward').addEventListener('change', e => { settings.tokenReward = e.target.value.trim().slice(0, 30); save(); });
     bindSchedule();
     $('abcForm').addEventListener('submit', e => {
