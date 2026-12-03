@@ -72,15 +72,10 @@ const Sound = (() => {
     setSilent(v) { silent = !!v; },
     setCalm(v) { level = v ? 0.18 : 0.45; if (master) master.gain.value = level; },
     isEnabled: () => enabled,
-    say(text) {
-      if (!enabled || silent || !window.speechSynthesis) return;
-      const voices = speechSynthesis.getVoices();
-      const v = voices.find(x => /^az/i.test(x.lang)) || voices.find(x => /^tr/i.test(x.lang));
-      const u = new SpeechSynthesisUtterance(text);
-      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'az-AZ';
-      u.rate = 0.85;
-      speechSynthesis.cancel();
-      speechSynthesis.speak(u);
+    // Phones have no reliable Azerbaijani voice (Turkish or English voices read the
+    // words wrongly), so spoken prompts are off; every prompt is also shown as text.
+    say() {
+      return;
     },
     pop() {
       if (!allow(70)) return;

@@ -99,8 +99,9 @@
 
   const liveInput = {
     hit(x, y, r) {
-      const p = Motion.probe(x / W, y / H, r / W);
-      return { level: p.level, x: p.x * W, y: p.y * H };
+      // A little extra reach: a child's hand or foot rarely lands exactly on the target.
+      const p = Motion.probe(x / W, y / H, (r * 1.2) / W);
+      return { level: p.level, here: p.here, x: p.x * W, y: p.y * H };
     },
     active(fn) {
       Motion.forEachActive((nx, ny, a) => fn(nx * W, ny * H, a));
@@ -745,7 +746,7 @@
       const fake = {
         hit(x, y, r) {
           const near = Math.hypot(x - px, y - py) < r + S * 0.05;
-          return { level: near ? 1 : 0, x: px, y: py };
+          return { level: near ? 1 : 0, here: near ? 1 : 0, x: px, y: py };
         },
         active(fn) {
           fn(px, py, 1);
@@ -983,8 +984,11 @@
       if (e.pointerType === 'mouse' && !e.buttons) return;
       Motion.poke(e.clientX / W, e.clientY / H, 0.045);
     };
-    stage.addEventListener('pointerdown', e => { Sound.unlock(); pokeAt(e); });
-    stage.addEventListener('pointermove', pokeAt);
+    stage.addEventListener('pointerdown', e => { Sound.unlock(); held = { x: e.clientX, y: e.clientY }; pokeAt(e); });
+    stage.addEventListener('pointermove', e => { if (held) held = { x: e.clientX, y: e.clientY }; pokeAt(e); });
+    // A finger resting on the screen keeps "touching" so hold-to-select works without wiggling.
+    const release = () => { held = null; };
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => stage.addEventListener(n, release));
 
     window.addEventListener('keydown', e => {
       if ((e.key === 'y' || e.key === 'Y') && settings.proRir && License.isPro()) { startRedirect(); return; }
@@ -1119,11 +1123,13 @@
     if (picked) play(picked, true);
   }
 
+  let held = null;
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     Motion.update(dt);
+    if (held && (mode === 'play' || mode === 'choose' || mode === 'redirect')) Motion.poke(held.x / W, held.y / H, 0.045);
 
     if (mode === 'play' && game) {
       if (intro > 0) intro -= dt;

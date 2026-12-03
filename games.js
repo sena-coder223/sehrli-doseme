@@ -325,7 +325,7 @@ const Games = (() => {
         }
         for (const s of items) {
           if (s.taken) continue;
-          if (input.hit(s.x, s.y, S * 0.085).level > 0.45) {
+          if (input.hit(s.x, s.y, S * 0.11).here > 0.45) {
             s.taken = true;
             const to = slotPos(got);
             flying.push({ x: s.x, y: s.y, sx: s.x, sy: s.y, tx: to.x, ty: to.y, p: 0 });
@@ -971,7 +971,7 @@ const Games = (() => {
         }
         const R = S * 0.055;
         kickCool = Math.max(0, kickCool - dt);
-        const p = input.hit(ball.x, ball.y, R * 1.6);
+        const p = input.hit(ball.x, ball.y, R * 2.3);
         if (p.level > 0.45 && kickCool <= 0) {
           let dx = ball.x - p.x;
           let dy = ball.y - p.y;
@@ -1186,6 +1186,17 @@ const Games = (() => {
     if (level > 0.45) obj.hold = Math.min(need, (obj.hold || 0) + dt);
     else obj.hold = Math.max(0, (obj.hold || 0) - dt * 1.5);
     return obj.hold >= need;
+  }
+  // Several targets on screen: a target fills only while it is the single one being touched.
+  // When a body covers two or more targets at once nothing fills, so walking past selects nothing.
+  function pickDwell(holds, levels, dt, need) {
+    const n = levels.filter(l => l > 0.45).length;
+    const best = n === 1 ? levels.findIndex(l => l > 0.45) : -1;
+    holds.forEach((o, i) => {
+      if (i === best) o.hold = Math.min(need, (o.hold || 0) + dt);
+      else o.hold = Math.max(0, (o.hold || 0) - dt * 1.5);
+    });
+    return best >= 0 && holds[best].hold >= need ? best : -1;
   }
   function ring(ctx, x, y, r, k, color, lw) {
     if (k <= 0) return;
@@ -1588,7 +1599,7 @@ const Games = (() => {
         if (cool > 0) return;
         const ax = w * 0.88;
         const ay = h * 0.8;
-        if (dwell(arrow, input.hit(ax, ay, S * 0.09).level, dt, 0.8)) {
+        if (dwell(arrow, input.hit(ax, ay, S * 0.09).here, dt, 0.8)) {
           arrow.hold = 0;
           cool = 0.8;
           Sound.chime(pi + 2);
@@ -1864,7 +1875,8 @@ const Games = (() => {
       { ch: '🧸', word: 'Oyun', c: '#fde68a' }, { ch: '🛋️', word: 'Fasilə', c: '#ddd6fe' },
       { ch: '🚽', word: 'Tualet', c: '#bbf7d0' }, { ch: '🙋', word: 'Kömək', c: '#fbcfe8' },
     ];
-    let w = 1, h = 1, S = 1, t = 0, shown = null, showT = 0;
+    const NEED = 1.2;
+    let w = 1, h = 1, S = 1, t = 0, shown = null, showT = 0, armed = true;
     const holds = CARDS.map(() => ({ hold: 0 }));
 
     function cell(i) {
@@ -1883,24 +1895,26 @@ const Games = (() => {
       update(dt, input) {
         t += dt;
         if (showT > 0) { showT -= dt; return; }
-        CARDS.forEach((card, i) => {
-          const c = cell(i);
-          if (dwell(holds[i], input.hit(c.x, c.y, Math.min(c.cw, c.ch) * 0.35).level, dt, 0.7)) {
-            holds.forEach(o => { o.hold = 0; });
-            shown = card;
-            showT = 2.4;
-            Sound.chime(i);
-            Sound.say(card.word);
-            track('ok', card.word);
-          }
-        });
+        const levels = CARDS.map((_, i) => { const c = cell(i); return input.hit(c.x, c.y, Math.min(c.cw, c.ch) * 0.3).here; });
+        // After a choice the hand has to leave the cards before the next one can start filling.
+        if (!armed) { if (levels.every(l => l < 0.45)) armed = true; else return; }
+        const i = pickDwell(holds, levels, dt, NEED);
+        if (i < 0) return;
+        const card = CARDS[i];
+        holds.forEach(o => { o.hold = 0; });
+        shown = card;
+        showT = 2.4;
+        armed = false;
+        Sound.chime(i);
+        Sound.say(card.word);
+        track('ok', card.word);
       },
       draw(ctx) {
         bg(ctx, w, h, '#f8fafc');
         textLine(ctx, 'Nə istəyirsən?', w / 2, h * 0.08, S * 0.06, '#334155', 900);
         CARDS.forEach((card, i) => {
           const c = cell(i);
-          const k = holds[i].hold / 0.7;
+          const k = holds[i].hold / NEED;
           const sc = 1 + k * 0.05;
           ctx.save();
           ctx.translate(c.x, c.y);
@@ -1956,14 +1970,12 @@ const Games = (() => {
       return hi - (hi - lo) * ease;
     }
     function choose(dt, input) {
-      for (let i = 0; i < LEVELS.length; i++) {
-        const s = slot(i);
-        if (!dwell(holds[i], input.hit(s.x, s.y, s.r).level, dt, 1)) continue;
-        holds.forEach(o => { o.hold = 0; });
-        Sound.chime(i);
-        return LEVELS[i].n;
-      }
-      return 0;
+      const levels = LEVELS.map((_, i) => { const s = slot(i); return input.hit(s.x, s.y, s.r).here; });
+      const i = pickDwell(holds, levels, dt, 1);
+      if (i < 0) return 0;
+      holds.forEach(o => { o.hold = 0; });
+      Sound.chime(i);
+      return LEVELS[i].n;
     }
 
     return {
@@ -2140,11 +2152,9 @@ const Games = (() => {
     }
     function picked(dt, input) {
       const r = S * 0.09;
-      for (let i = 0; i < row.length; i++) {
-        const p = pos(i);
-        if (dwell(row[i], input.hit(p.x, p.y, r).level, dt, 0.4)) return row[i].it;
-      }
-      return null;
+      const levels = row.map((_, i) => { const p = pos(i); return input.hit(p.x, p.y, r).here; });
+      const i = pickDwell(row, levels, dt, 0.6);
+      return i >= 0 ? row[i].it : null;
     }
 
     return {
@@ -2222,7 +2232,7 @@ const Games = (() => {
               ring(ctx, p.x, p.y, r * (1.35 + pulse * 0.15), 1, '#d97706', S * 0.012);
               ctx.restore();
             }
-            ring(ctx, p.x, p.y, r * 1.2, o.hold / 0.4, '#78350f', S * 0.008);
+            ring(ctx, p.x, p.y, r * 1.2, o.hold / 0.6, '#78350f', S * 0.008);
           });
         }
         if (fbT > 0 && fb) {
@@ -2327,7 +2337,7 @@ const Games = (() => {
     },
     {
       id: 'cards', title: 'Seçim kartları', create: cards,
-      desc: 'Su, yemək, oyun, fasilə, tualet, kömək. Kartın üstündə əl saxlayanda söz səslənir.',
+      desc: 'Su, yemək, oyun, fasilə, tualet, kömək. Kartın üstündə əl saxlayanda kart seçilir və böyük görünür.',
       goal: 'İstəyini bildirmək',
       method: 'Alternativ ünsiyyət (AAC)',
     },

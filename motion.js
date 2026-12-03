@@ -11,6 +11,12 @@ const Motion = (() => {
 
   const grid = new Float32Array(GW * GH);
   const mask = new Uint8Array(PW * PH);
+  // Presence: difference from a slowly adapting background, so a hand that
+  // stops over a target stays visible for a few seconds instead of vanishing
+  // like it does in the frame-to-frame motion mask.
+  const pres = new Float32Array(GW * GH);
+  const pmask = new Uint8Array(PW * PH);
+  let back = null;
   let prev = null;
   let cellMap = new Int32Array(GW * GH * SAMPLES * SAMPLES);
 
@@ -97,6 +103,7 @@ const Motion = (() => {
     video.srcObject = stream;
     await video.play();
     prev = null;
+    back = null;
   }
 
   function stop() {
@@ -104,7 +111,10 @@ const Motion = (() => {
     stream = null;
     video.srcObject = null;
     prev = null;
+    back = null;
     mask.fill(0);
+    pmask.fill(0);
+    pres.fill(0);
   }
 
   async function listCameras() {
@@ -113,25 +123,43 @@ const Motion = (() => {
     return all.filter(d => d.kind === 'videoinput');
   }
 
+  let lastTime = 0;
   function readFrame() {
     if (!stream || video.readyState < 2) return false;
+    const now = video.currentTime;
+    if (now === lastTime) return false;
+    const fdt = Math.min(0.2, Math.max(0.01, now - lastTime || 0.033));
+    lastTime = now;
     pctx.drawImage(video, 0, 0, PW, PH);
     const d = pctx.getImageData(0, 0, PW, PH).data;
     const thr = 60 - sensitivity * 48;
+    const pthr = thr * 1.25;
     const first = !prev;
-    if (first) prev = new Uint8Array(PW * PH);
+    if (first) { prev = new Uint8Array(PW * PH); back = new Float32Array(PW * PH); }
+    // Background half-life ≈ 2 s: a still hand stays "present" for about 3–4 s.
+    const alpha = 1 - Math.pow(0.5, fdt / 2);
     let moving = 0;
+    let present = 0;
     for (let i = 0, j = 0; i < PW * PH; i++, j += 4) {
       const g = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8;
       const m = !first && Math.abs(g - prev[i]) > thr ? 1 : 0;
       mask[i] = m;
       moving += m;
       prev[i] = g;
+      if (first) back[i] = g;
+      const pm = !first && Math.abs(g - back[i]) > pthr ? 1 : 0;
+      pmask[i] = pm;
+      present += pm;
+      back[i] += (g - back[i]) * alpha;
     }
     lastGlobal = moving / (PW * PH);
     // A sudden change across most of the image is a lighting or exposure
     // shift, not a child moving — ignore the frame.
     if (lastGlobal > 0.45) mask.fill(0);
+    if (present / (PW * PH) > 0.55) {
+      for (let i = 0, j = 0; i < PW * PH; i++, j += 4) back[i] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8;
+      pmask.fill(0);
+    }
     return true;
   }
 
@@ -142,12 +170,14 @@ const Motion = (() => {
     const n = SAMPLES * SAMPLES;
     for (let c = 0, k = 0; c < GW * GH; c++) {
       let hits = 0;
+      let phits = 0;
       let valid = 0;
       for (let s = 0; s < n; s++, k++) {
         const idx = cellMap[k];
         if (idx < 0) continue;
         valid++;
         hits += mask[idx];
+        phits += pmask[idx];
       }
       let a = grid[c] * decay;
       if (fresh && valid) {
@@ -155,6 +185,10 @@ const Motion = (() => {
         if (frac >= minFrac) a = Math.max(a, Math.min(1, 0.55 + frac));
       }
       grid[c] = a;
+      if (fresh && valid) {
+        const pf = phits / valid;
+        pres[c] = pf >= minFrac ? Math.min(1, 0.55 + pf) : pres[c] * 0.5;
+      } else pres[c] *= decay;
     }
   }
 
@@ -167,7 +201,7 @@ const Motion = (() => {
       for (let x = x0; x <= x1; x++) {
         const dx = (x + 0.5) / GW - nx;
         const dy = ((y + 0.5) / GH - ny) * viewRatio;
-        if (dx * dx + dy * dy <= nr * nr) grid[y * GW + x] = 1;
+        if (dx * dx + dy * dy <= nr * nr) { grid[y * GW + x] = 1; pres[y * GW + x] = 1; }
       }
     }
   }
@@ -176,6 +210,7 @@ const Motion = (() => {
   // circle given in normalized game coordinates (radius relative to width).
   function probe(nx, ny, nr) {
     let max = 0;
+    let here = 0;
     let sx = 0;
     let sy = 0;
     let sw = 0;
@@ -187,17 +222,20 @@ const Motion = (() => {
     for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) {
         const a = grid[y * GW + x];
-        if (a < 0.3) continue;
+        const pa = pres[y * GW + x];
+        if (a < 0.3 && pa < 0.3) continue;
         const cx = (x + 0.5) / GW;
         const cy = (y + 0.5) / GH;
         const dx = cx - nx;
         const dy = (cy - ny) * viewRatio;
         if (dx * dx + dy * dy > nr * nr) continue;
+        if (pa > here) here = pa;
+        if (a < 0.3) continue;
         if (a > max) max = a;
         sx += cx * a; sy += cy * a; sw += a;
       }
     }
-    return { level: max, x: sw ? sx / sw : nx, y: sw ? sy / sw : ny };
+    return { level: max, here: Math.max(max, here), x: sw ? sx / sw : nx, y: sw ? sy / sw : ny };
   }
 
   function forEachActive(fn, min = 0.5) {
