@@ -2483,7 +2483,7 @@ const Games = (() => {
       id: 'pond', title: 'Balıq gölü', create: pond,
       desc: 'Uşaq yaxınlaşanda balıqlar qaçır, suda dalğalar yaranır. Sakit, sensor oyun.',
       goal: 'Səbəb–nəticə, sakitləşmə',
-      method: 'Sensor inteqrasiya',
+      method: 'Sensor oyun',
     },
     {
       id: 'balloons', levels: 12, title: 'Rəngli şarlar', create: balloons,
@@ -2501,13 +2501,13 @@ const Games = (() => {
       id: 'trails', title: 'Rəngli izlər', create: trails,
       desc: 'Hər hərəkət yumşaq rəngli iz buraxır və yavaş-yavaş sönür. Qayda yoxdur.',
       goal: 'Bədən hissi, sərbəst hərəkət',
-      method: 'Sensor inteqrasiya',
+      method: 'Sensor oyun',
     },
     {
       id: 'bubbles', levels: 15, title: 'Sabun köpükləri', create: bubbles,
       desc: 'Köpüklər yavaş-yavaş qalxır. Toxunanda partlayıb yumşaq səs çıxarır.',
       goal: 'Vizual izləmə, sakitləşmə',
-      method: 'Sensor inteqrasiya',
+      method: 'Sensor oyun',
     },
     {
       id: 'colors', levels: 6, title: 'Rəngi tap', create: () => hunt('color'),

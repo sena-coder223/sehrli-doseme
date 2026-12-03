@@ -223,8 +223,20 @@ const Report = (() => {
     store(child ? all().filter(s => !sameChild(s, child)) : []);
   }
 
+  // Adds a note to an already saved session (used for the child's self-rating).
+  function annotate(s, text) {
+    if (!s) return;
+    const list = all();
+    let it = list.find(x => x.at === s.at && x.game === s.game);
+    // A very short session is not stored by finish(); the self-rating makes it worth keeping.
+    if (!it) { it = s; list.push(it); }
+    it.notes = it.notes || {};
+    it.notes[text] = 1;
+    store(list);
+  }
+
   return {
-    start, track, finish, todayStars, render, csv, clear, active: () => !!cur,
+    start, track, finish, annotate, todayStars, render, csv, clear, active: () => !!cur,
     abc: { add: abcAdd, render: abcRender, csv: abcCsv, clear: abcClear },
   };
 })();

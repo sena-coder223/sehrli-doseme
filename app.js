@@ -10,7 +10,7 @@
   const hudText = $('hudText');
 
   const settings = Object.assign(
-    { sensitivity: 0.5, sound: true, debug: false, deviceId: '', corners: null, mirror: false, view: 'projector', calm: false, sessionMin: 0, child: '', proFct: false, proRir: false, breakSec: 60, lessonSet: 'color', lessonTrials: 10, lessonDelay: 0, proToken: false, tokenGoal: 5, tokenReward: '', sched: [] },
+    { sensitivity: 0.5, sound: true, debug: false, deviceId: '', corners: null, mirror: false, view: 'projector', calm: false, sessionMin: 0, child: '', proFct: false, proRir: false, breakSec: 60, lessonSet: 'color', lessonTrials: 10, lessonDelay: 0, proToken: false, tokenGoal: 5, tokenReward: '', sched: [], proSelf: false, selfGoal: '' },
     load()
   );
 
@@ -81,6 +81,8 @@
     $('proToken').checked = settings.proToken;
     $('tokenGoal').value = String(settings.tokenGoal);
     $('tokenReward').value = settings.tokenReward || '';
+    $('proSelf').checked = !!settings.proSelf;
+    $('selfGoal').value = settings.selfGoal || '';
     renderSchedEdit();
     $('rirBtn').classList.toggle('hidden', !(settings.proRir && License.isPro()));
   }
@@ -368,9 +370,100 @@
     const s = Report.finish();
     game = null;
     mode = 'done';
-    doneInfo = { title: current.title, stars: s ? s.ok : 0, today: Report.todayStars(settings.child) };
+    doneInfo = { title: current.title, stars: s ? s.ok : 0, today: Report.todayStars(settings.child), self: '' };
     hudText.textContent = '';
     Sound.success();
+    // Self-management: the child rates the session before seeing the stars.
+    if (settings.proSelf && License.isPro() && s) {
+      selfRate = { s, hold: [0, 0], armed: false, t: 0 };
+      mode = 'self';
+    }
+  }
+
+  // Fidelity checklists in the specialist guide; ticks are kept on this device only.
+  const FID_KEY = 'sehrli-doseme:fid';
+  function bindFidelity() {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(FID_KEY) || '{}'); } catch { saved = {}; }
+    const boxes = [...document.querySelectorAll('[data-fid]')];
+    const score = () => {
+      document.querySelectorAll('[data-fid-score]').forEach(el => {
+        const id = el.dataset.fidScore;
+        const mine = boxes.filter(b => b.dataset.fid.split('-')[0] === id);
+        const n = mine.filter(b => b.checked).length;
+        const pct = Math.round((n / mine.length) * 100);
+        el.textContent = n ? `${pct}%` : '';
+        el.classList.toggle('good', pct >= 80);
+      });
+    };
+    boxes.forEach(b => {
+      b.checked = !!saved[b.dataset.fid];
+      b.addEventListener('change', () => {
+        saved[b.dataset.fid] = b.checked;
+        try { localStorage.setItem(FID_KEY, JSON.stringify(saved)); } catch { /* storage full or blocked */ }
+        score();
+      });
+    });
+    $('fidClear').addEventListener('click', () => {
+      saved = {};
+      try { localStorage.removeItem(FID_KEY); } catch { /* ignore */ }
+      boxes.forEach(b => { b.checked = false; });
+      score();
+    });
+    score();
+  }
+
+  // Self-management (SM): two big cards, chosen by holding a hand over one.
+  // The choice is saved next to the real result so the specialist can compare them.
+  let selfRate = null;
+  function drawSelf(dt) {
+    const S = Math.min(W, H);
+    const d = selfRate;
+    d.t += dt;
+    ctx.fillStyle = '#0b1026';
+    ctx.fillRect(0, 0, W, H);
+    const goal = settings.selfGoal;
+    txt(goal ? `${goal}?` : 'Bu gün yaxşı oynadın?', W / 2, H * 0.14, S * 0.07, '#f8fafc', 900);
+    const land = W >= H;
+    const cw = land ? W * 0.32 : W * 0.7, ch = land ? H * 0.58 : H * 0.3;
+    const cards = [
+      { e: '👍', t: 'Bacardım', c: '#22c55e', key: 'bacardım' },
+      { e: '🤔', t: 'Hələ yox', c: '#f59e0b', key: 'hələ yox' },
+    ];
+    const levels = [];
+    const pos = cards.map((c, i) => {
+      const cx = land ? W * (0.3 + 0.4 * i) : W / 2;
+      const cy = land ? H * 0.6 : H * (0.4 + 0.36 * i);
+      levels.push(d.t > 0.8 ? liveInput.hit(cx, cy, Math.min(cw, ch) * 0.42).level : 0);
+      return { cx, cy };
+    });
+    const active = levels.filter(l => l > 0.45).length;
+    if (!active) d.armed = true;
+    const best = active === 1 && d.armed ? levels.findIndex(l => l > 0.45) : -1;
+    d.hold = d.hold.map((h, i) => (i === best ? h + dt : Math.max(0, h - dt * 1.5)));
+    cards.forEach((c, i) => {
+      const { cx, cy } = pos[i];
+      const k = Math.min(1, d.hold[i] / 1.2);
+      box(cx - cw / 2 - 6, cy - ch / 2 - 6, cw + 12, ch + 12, S * 0.04, k > 0 ? c.c : 'rgba(255,255,255,0.08)');
+      box(cx - cw / 2, cy - ch / 2, cw, ch, S * 0.035, '#1e293b');
+      ctx.font = `${Math.round(ch * 0.42)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(c.e, cx, cy - ch * 0.1);
+      txt(c.t, cx, cy + ch * 0.32, Math.min(ch * 0.13, cw * 0.14), '#f8fafc', 900);
+    });
+    const done = d.hold.findIndex(h => h >= 1.2);
+    if (done < 0 && d.t > 30) { selfRate = null; mode = 'done'; return; }
+    if (done >= 0) {
+      const s = d.s;
+      const n = s.ok + s.miss;
+      const real = n ? `düz ${s.ok}, səhv ${s.miss}` : `ulduz ${s.ok}`;
+      Report.annotate(s, `özünüqiymət: ${cards[done].key}${goal ? ` (${goal})` : ''} · real: ${real}`);
+      doneInfo.self = cards[done].e;
+      Sound.success();
+      selfRate = null;
+      mode = 'done';
+    }
   }
 
   function openChoose() {
@@ -920,6 +1013,9 @@
     $('lessonStart').addEventListener('click', () => play(Games.lesson(settings.lessonSet, settings.lessonTrials, Number(settings.lessonDelay) || 0)));
     $('lessonDelay').addEventListener('change', e => { settings.lessonDelay = Number(e.target.value) || 0; save(); });
     $('proToken').addEventListener('change', e => { settings.proToken = e.target.checked; save(); });
+    bindFidelity();
+    $('proSelf').addEventListener('change', e => { settings.proSelf = e.target.checked; save(); });
+    $('selfGoal').addEventListener('input', e => { settings.selfGoal = e.target.value.trim(); save(); });
     $('tokenGoal').addEventListener('change', e => { settings.tokenGoal = Number(e.target.value) || 5; save(); });
     $('tokenReward').addEventListener('change', e => { settings.tokenReward = e.target.value.trim().slice(0, 30); save(); });
     bindSchedule();
@@ -993,7 +1089,7 @@
     window.addEventListener('keydown', e => {
       if ((e.key === 'y' || e.key === 'Y') && settings.proRir && License.isPro()) { startRedirect(); return; }
       if (e.key !== 'Escape') return;
-      if (['play', 'choose', 'done', 'break', 'redirect', 'reward'].includes(mode)) toMenu();
+      if (['play', 'choose', 'self', 'done', 'break', 'redirect', 'reward'].includes(mode)) toMenu();
       else if (mode === 'calibrate') { mode = 'menu'; show('settings'); }
       else if (OVERLAYS.some(k => !screens[k].classList.contains('hidden'))) show('menu');
     });
@@ -1087,6 +1183,7 @@
     txt(n ? `Bu oyunda ${n} ulduz qazandın` : 'Bu dəfə ulduz yoxdur, növbəti dəfə alınacaq', W / 2, H * 0.58, S * 0.05, '#fde68a', 800);
     txt(`Bu gün cəmi: ${doneInfo.today} ulduz`, W / 2, H * 0.67, S * 0.04, '#cbd5e1', 600);
     txt('İndi fasilə vaxtıdır 🧃', W / 2, H * 0.82, S * 0.05, '#c4b5fd', 800);
+    if (doneInfo.self) txt(`Sən özünü qiymətləndirdin ${doneInfo.self}`, W / 2, H * 0.92, S * 0.035, '#94a3b8', 700);
   }
 
   // The child picks the game by holding a hand over one of three pictures.
@@ -1129,7 +1226,7 @@
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     Motion.update(dt);
-    if (held && (mode === 'play' || mode === 'choose' || mode === 'redirect')) Motion.poke(held.x / W, held.y / H, 0.045);
+    if (held && (mode === 'play' || mode === 'choose' || mode === 'self' || mode === 'redirect')) Motion.poke(held.x / W, held.y / H, 0.045);
 
     if (mode === 'play' && game) {
       if (intro > 0) intro -= dt;
@@ -1160,6 +1257,8 @@
       drawRedirect(dt);
     } else if (mode === 'choose') {
       drawChoose(dt);
+    } else if (mode === 'self') {
+      drawSelf(dt);
     } else if (mode === 'done') {
       drawDone();
     } else if (mode === 'calibrate') {

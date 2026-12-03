@@ -90,7 +90,7 @@
 
     <div class="land-block">
       <h2>Nəyə əsaslanır</h2>
-      <p>Oyunlar autizmli və inkişafında gecikmə olan uşaqlarla işdə effektivliyi sübut olunmuş praktikalara uyğun qurulub. Siyahı ABŞ-ın <b>NCAEP</b> mərkəzinin 2020-ci il hesabatından götürülüb, orada 28 praktika var. Tətbiqdə onların 27-si istifadə olunur.</p>
+      <p>Oyunlar autizmli və inkişafında gecikmə olan uşaqlarla işdə effektivliyi sübut olunmuş praktikalara uyğun qurulub. Siyahı ABŞ-ın <b>NCAEP</b> mərkəzinin 2020-ci il hesabatından götürülüb, orada 28 praktika var. Tətbiqdə onların 14-ü tam işləyir, 9-u qismən dəstəklənir. Qalan 5-i (məsələn, Ayres sensor inteqrasiyası, naturalistik müdaxilə) canlı mütəxəssis tələb edir və tətbiqdə yoxdur.</p>
       <dl class="abbr">
         <dt>NCAEP</dt><dd>National Clearinghouse on Autism Evidence and Practice — Autizm üzrə Sübut və Praktika Milli Mərkəzi. Elmi tədqiqatları yoxlayıb hansı üsulların işlədiyini müəyyən edir.</dd>
         <dt>DTT</dt><dd>Discrete Trial Training — Ayrı-ayrı cəhdlərlə öyrətmə. Qısa tapşırıq, uşağın cavabı, dərhal mükafat. Rəngi tap, Fiqurlar və dərs rejimində.</dd>
@@ -100,7 +100,7 @@
         <dt>RIR</dt><dd>Response Interruption and Redirection — Davranışı kəsmək və yönləndirmək. Təkrarlanan davranış zamanı uşağın diqqəti başqa tapşırığa yönəldilir.</dd>
         <dt>CBIS</dt><dd>Cognitive Behavioral / Instructional Strategies — Koqnitiv-davranış strategiyaları. Hissini tanımaq və nəfəslə sakitləşmək. Nəfəs al oyununda.</dd>
       </dl>
-      <p>Bundan başqa: modelləşdirmə (nümunə göstərmək), vizual dəstək, sosial hekayələr, tapşırığı addımlara bölmək, möhkəmləndirmə (mükafat), ipucu və ipucunu gecikdirmə, musiqi ilə müdaxilə, valideynin apardığı məşğələ.</p>
+      <p>Bundan başqa: modelləşdirmə (nümunə göstərmək), vizual dəstək, sosial hekayələr, tapşırığı addımlara bölmək, möhkəmləndirmə (mükafat), ipucu və ipucunu gecikdirmə, özünüqiymətləndirmə. Qismən: musiqi, valideyn bələdçisi, həmyaşıdla oyun.</p>
       <p class="honest">Bu tətbiq terapiya deyil və mütəxəssisi əvəz etmir. Uşaq oynayarkən bacarıq üzərində işləməyə kömək edən vasitədir. Diaqnoz və proqramı mütəxəssis müəyyən edir.</p>
     </div>
 
@@ -268,6 +268,9 @@
     </label>
     <label class="toggle"><input id="proRir" type="checkbox"> <span>Yönləndir düyməsi · RIR</span></label>
     <small class="hint">Oyun zamanı yuxarıda “Yönləndir” düyməsi görünür, klaviaturada Y hərfi də işləyir. Basanda ekrana qısa tapşırıq çıxır: topu tutmaq. Tapşırıq bitəndə oyun qaldığı yerdən davam edir.</small>
+    <label class="toggle"><input id="proSelf" type="checkbox"> <span>Özünüqiymətləndirmə · SM</span></label>
+    <small class="hint">Oyun bitəndə uşaq iki kartdan birini seçir: “Bacardım” və ya “Hələ yox”. Seçim hesabata real nəticə ilə yanaşı yazılır, məsələn “özünüqiymət: bacardım · dəqiqlik 80%”. Uşağın öz qiyməti ilə nəticə uyğunlaşdıqca özünü izləmə bacarığı formalaşır.</small>
+    <input id="selfGoal" type="text" maxlength="40" autocomplete="off" placeholder="Hədəf: məsələn, növbəmi gözlədim" aria-label="Özünüqiymətləndirmə hədəfi">
     <label class="toggle"><input id="proToken" type="checkbox"> <span>Möhkəmləndirmə lövhəsi · R</span></label>
     <small class="hint">Ekranın sol aşağı küncündə boş ulduzlar görünür. Hər düz cavab bir ulduzu doldurur. Lövhə dolanda oyun qısa dayanır və ekranda mükafat yazılır. Ulduz yalnız düz cavabı sayılan oyunlarda dolur: Rəngi tap, Fiqurlar, Ulduz say, Addım-addım, dərs rejimi və başqaları.</small>
     <div class="row inline">
@@ -637,6 +640,193 @@
         <li><b>2 dəq</b> — Nəfəs al və ya Sabun köpükləri ilə sakit bitiş.</li>
         <li>Seansdan sonra ABC qeydlərini tamamlayın, həftənin sonunda hesabatı yükləyib valideynlə müzakirə edin.</li>
       </ol>
+    </details>
+
+    <details class="acc">
+      <summary>10. Sədaqət yoxlama siyahıları</summary>
+      <p>Praktika yalnız düzgün aparılanda nəticə verir. Seans zamanı və ya sonra tətbiq etdiyiniz praktikanın addımlarını işarələyin. İşarələr bu cihazda saxlanır. 80%-dən az addım yerinə yetirilibsə, praktikanın nəticəsinə hələ etibar etməyin.</p>
+      <details class="fid-item">
+        <summary>Vizual dəstək · VS <span class="fid-lvl full">tam</span> <span class="fid-score" data-fid-score="0"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="0-0"> Şəkil uşağın tanıdığı əşyanı göstərir</label></li>
+          <li><label><input type="checkbox" data-fid="0-1"> Cədvəl və ya kart fəaliyyətdən əvvəl göstərilir</label></li>
+          <li><label><input type="checkbox" data-fid="0-2"> Bitən addım işarələnir və ya çıxarılır</label></li>
+          <li><label><input type="checkbox" data-fid="0-3"> Kart hər gün eyni yerdə və eyni formada istifadə olunur</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Əvvəlcədən müdaxilə · ABI <span class="fid-lvl full">tam</span> <span class="fid-score" data-fid-score="1"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="1-0"> Problem davranışın səbəbi ABC qeydi ilə əvvəlcədən müəyyənləşib</label></li>
+          <li><label><input type="checkbox" data-fid="1-1"> Səbəbə uyğun dəyişiklik seçilib: İndi → Sonra, sakit rejim, qısa seans</label></li>
+          <li><label><input type="checkbox" data-fid="1-2"> Dəyişiklik davranış başlamazdan əvvəl edilir</label></li>
+          <li><label><input type="checkbox" data-fid="1-3"> Nəticə ABC qeydində izlənir</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Davranış impulsu · BMI <span class="fid-lvl full">tam</span> <span class="fid-score" data-fid-score="2"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="2-0"> Çətin tapşırıqdan əvvəl 2–3 asan tapşırıq verilir</label></li>
+          <li><label><input type="checkbox" data-fid="2-1"> Asan tapşırıqlar uşağın artıq bildiyi bacarıqlardır</label></li>
+          <li><label><input type="checkbox" data-fid="2-2"> Hər düz cavab dərhal möhkəmləndirilir</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Ayrı-ayrı cəhdlərlə öyrətmə · DTT <span class="fid-lvl full">tam</span> <span class="fid-score" data-fid-score="3"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="3-0"> Hədəf və mənimsəmə meyarı seansdan əvvəl yazılıb</label></li>
+          <li><label><input type="checkbox" data-fid="3-1"> Təlimat qısa və hər dəfə eyni sözlərlə verilir</label></li>
+          <li><label><input type="checkbox" data-fid="3-2"> Cavabdan sonra dərhal möhkəmləndirmə və ya düzəliş</label></li>
+          <li><label><input type="checkbox" data-fid="3-3"> Cəhdlər arasında qısa fasilə</label></li>
+          <li><label><input type="checkbox" data-fid="3-4"> Hər cəhd qeyd olunur (dərs rejimi hesabatı)</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Zaman gecikməsi · TD <span class="fid-lvl full">tam</span> <span class="fid-score" data-fid-score="4"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="4-0"> İlk cəhdlərdə ipucu dərhal verilir (0 saniyə)</label></li>
+          <li><label><input type="checkbox" data-fid="4-1"> Uşaq ipucu ilə uğurlu olduqca gecikmə 2 → 4 → 6 saniyəyə artırılır</label></li>
+          <li><label><input type="checkbox" data-fid="4-2"> Müstəqil və ipucu ilə cavablar ayrıca qeyd olunur</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>İpucu · PP <span class="fid-lvl full">tam</span> <span class="fid-score" data-fid-score="5"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="5-0"> İpucu iyerarxiyası əvvəlcədən seçilib</label></li>
+          <li><label><input type="checkbox" data-fid="5-1"> Yalnız lazım olan qədər ipucu verilir</label></li>
+          <li><label><input type="checkbox" data-fid="5-2"> İpucu tədricən azaldılır (səviyyə 3-də gec çıxır)</label></li>
+          <li><label><input type="checkbox" data-fid="5-3"> İpucu sayı hesabatda izlənir</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Möhkəmləndirmə · R <span class="fid-lvl full">tam</span> <span class="fid-score" data-fid-score="6"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="6-0"> Mükafat uşağın həqiqətən sevdiyi şeydir (seçim yoxlanıb)</label></li>
+          <li><label><input type="checkbox" data-fid="6-1"> Mükafat davranışdan dərhal sonra verilir</label></li>
+          <li><label><input type="checkbox" data-fid="6-2"> Lövhənin hədəfi (3/5/10) uşağın səviyyəsinə uyğundur</label></li>
+          <li><label><input type="checkbox" data-fid="6-3"> Bacarıq möhkəmləndikcə mükafat seyrəldilir</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Diferensial möhkəmləndirmə · DR <span class="fid-lvl full">tam</span> <span class="fid-score" data-fid-score="7"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="7-0"> Möhkəmləndiriləcək davranış dəqiq təsvir olunub (məs. hərəkətsiz durmaq)</label></li>
+          <li><label><input type="checkbox" data-fid="7-1"> Arzuolunmaz davranış möhkəmləndirilmir</label></li>
+          <li><label><input type="checkbox" data-fid="7-2"> Tələb tədricən artırılır (Heykəl: 2.5 → 4 → 5.5 san)</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Tapşırıq analizi · TA <span class="fid-lvl full">tam</span> <span class="fid-score" data-fid-score="8"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="8-0"> Bacarıq kiçik, müşahidə oluna bilən addımlara bölünüb</label></li>
+          <li><label><input type="checkbox" data-fid="8-1"> Uşağın müstəqil etdiyi və kömək lazım olan addımlar müəyyənləşib</label></li>
+          <li><label><input type="checkbox" data-fid="8-2"> Addım-addım oyunu real fəaliyyətlə (əl yuma və s.) birlikdə tətbiq olunur</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Sosial hekayələr · SN <span class="fid-lvl full">tam</span> <span class="fid-score" data-fid-score="9"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="9-0"> Hekayə uşağın qarşılaşacağı real vəziyyətə uyğundur</label></li>
+          <li><label><input type="checkbox" data-fid="9-1"> Hadisədən əvvəl, sakit vaxtda oxunur</label></li>
+          <li><label><input type="checkbox" data-fid="9-2"> Hadisədən sonra uşaqla qısa müzakirə olunur</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Funksional ünsiyyət · FCT <span class="fid-lvl full">tam</span> <span class="fid-score" data-fid-score="10"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="10-0"> Problem davranışın funksiyası (məs. qaçma) ABC ilə müəyyənləşib</label></li>
+          <li><label><input type="checkbox" data-fid="10-1"> Fasilə kartı seçiləndə fasilə dərhal verilir</label></li>
+          <li><label><input type="checkbox" data-fid="10-2"> Problem davranış eyni nəticəni vermir</label></li>
+          <li><label><input type="checkbox" data-fid="10-3"> Kart möhkəmləndikdən sonra fasilə tədricən gecikdirilir</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Alternativ ünsiyyət · AAC <span class="fid-lvl full">tam</span> <span class="fid-score" data-fid-score="11"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="11-0"> Kartlar uşağın real ehtiyaclarını əhatə edir</label></li>
+          <li><label><input type="checkbox" data-fid="11-1"> Uşaq kartı seçəndə istək mümkün qədər yerinə yetirilir</label></li>
+          <li><label><input type="checkbox" data-fid="11-2"> Böyüklər də kartlardan istifadə edərək nümunə göstərir</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Hərəkət və idman · EXM <span class="fid-lvl full">tam</span> <span class="fid-score" data-fid-score="12"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="12-0"> Hərəkətli oyun çətin tapşırıqdan əvvəl 3–5 dəqiqə aparılır</label></li>
+          <li><label><input type="checkbox" data-fid="12-1"> Uşağın fiziki imkanlarına uyğundur</label></li>
+          <li><label><input type="checkbox" data-fid="12-2"> Sonrakı tapşırıqda diqqət müşahidə olunur</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Texnologiya ilə təlim · TAII <span class="fid-lvl full">tam</span> <span class="fid-score" data-fid-score="13"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="13-0"> Tətbiq konkret hədəf üçün seçilib, sadəcə əyləncə üçün yox</label></li>
+          <li><label><input type="checkbox" data-fid="13-1"> Bacarıq tətbiqdən kənarda da yoxlanılır (ümumiləşdirmə)</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Özünüidarə · SM <span class="fid-lvl part">qismən</span> <span class="fid-score" data-fid-score="14"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="14-0"> Hədəf davranış uşağın anlayacağı sözlə yazılıb</label></li>
+          <li><label><input type="checkbox" data-fid="14-1"> Uşaq özünü qiymətləndirir, mütəxəssis real nəticə ilə müqayisə edir</label></li>
+          <li><label><input type="checkbox" data-fid="14-2"> Uyğunluq artdıqca uşaq özü mükafat seçməyə keçir (tətbiqdən kənar)</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Funksional qiymətləndirmə · FBA <span class="fid-lvl part">qismən</span> <span class="fid-score" data-fid-score="15"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="15-0"> Ən azı 10–15 ABC qeydi toplanıb</label></li>
+          <li><label><input type="checkbox" data-fid="15-1"> Qeydlərə əsasən funksiya hipotezi qurulub (tətbiqdən kənar)</label></li>
+          <li><label><input type="checkbox" data-fid="15-2"> Hipotez valideyn müsahibəsi ilə təsdiqlənib</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Kəsmə və yönləndirmə · RIR <span class="fid-lvl part">qismən</span> <span class="fid-score" data-fid-score="16"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="16-0"> Təkrarlanan davranış başlayan kimi yönləndirmə verilir</label></li>
+          <li><label><input type="checkbox" data-fid="16-1"> Yönləndirmə tapşırığı uşaq üçün asandır</label></li>
+          <li><label><input type="checkbox" data-fid="16-2"> “Alındı / alınmadı” sayı seanslar üzrə izlənir</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Modelləşdirmə və video modelləşdirmə · MD/VM <span class="fid-lvl part">qismən</span> <span class="fid-score" data-fid-score="17"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="17-0"> Uşaq nümunəyə baxmağa diqqətlidir</label></li>
+          <li><label><input type="checkbox" data-fid="17-1"> Nümunədən sonra təkrarlamaq üçün dərhal imkan verilir</label></li>
+          <li><label><input type="checkbox" data-fid="17-2"> Mümkünsə, canlı insan nümunəsi ilə də tətbiq olunur</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Valideyn tərəfindən müdaxilə · PII <span class="fid-lvl part">qismən</span> <span class="fid-score" data-fid-score="18"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="18-0"> Valideynə oyunun məqsədi və qaydası göstərilib</label></li>
+          <li><label><input type="checkbox" data-fid="18-1"> Valideyn ən azı bir dəfə mütəxəssisin yanında oynadıb</label></li>
+          <li><label><input type="checkbox" data-fid="18-2"> Ev hesabatı həftəlik müzakirə olunur</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Həmyaşıdla təlim · PBII <span class="fid-lvl part">qismən</span> <span class="fid-score" data-fid-score="19"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="19-0"> Həmyaşıda nə etməli olduğu əvvəlcədən izah olunub</label></li>
+          <li><label><input type="checkbox" data-fid="19-1"> Növbə ilə oyununda böyüklər yalnız lazım olanda müdaxilə edir</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Musiqi ilə müdaxilə · MMI <span class="fid-lvl part">qismən</span> <span class="fid-score" data-fid-score="20"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="20-0"> Musiqi konkret bacarığa bağlanır (növbə, dayanma, hərəkət)</label></li>
+          <li><label><input type="checkbox" data-fid="20-1"> Səs həcmi uşağın həssaslığına uyğundur</label></li>
+        </ul>
+      </details>
+      <details class="fid-item">
+        <summary>Koqnitiv strategiya · CBIS <span class="fid-lvl part">qismən</span> <span class="fid-score" data-fid-score="21"></span></summary>
+        <ul class="fid-list">
+          <li><label><input type="checkbox" data-fid="21-0"> Hiss üzləri əvvəlcə sakit vaxtda öyrədilib</label></li>
+          <li><label><input type="checkbox" data-fid="21-1"> Nəfəs məşqi gərgin anda da təklif olunur</label></li>
+          <li><label><input type="checkbox" data-fid="21-2"> Hiss əvvəl/sonra qeydləri izlənir</label></li>
+        </ul>
+      </details>
+      <p class="note">Direct Instruction, sönmə (extinction), naturalistik müdaxilə, sosial bacarıq təlimi və Ayres sensor inteqrasiyası tətbiqdə yoxdur. Bunları yalnız müvafiq hazırlığı olan mütəxəssis canlı aparır. Sönməni BCBA səviyyəli mütəxəssis fərdi plan əsasında tətbiq etməlidir, çünki əvvəlcə davranış güclənə bilər.</p>
+      <div class="row"><button id="fidClear" class="btn" type="button">İşarələri təmizlə</button></div>
     </details>
 
     <div class="row"><button id="closeProGuide" class="btn primary" type="button">Mütəxəssis panelinə qayıt</button></div>
