@@ -25,7 +25,19 @@
       <h1>Sehrli Döşəmə</h1>
       <p class="lead">Hərəkətlə oynanılan interaktiv oyunlar: döşəmədə, divarda və ekranda.</p>
     </div>
+    <button id="installBtn" class="btn primary install-btn hidden" type="button">📲 Tətbiqi yüklə</button>
   </header>
+
+  <dialog id="iosInstall" class="ios-install" aria-labelledby="iosTitle">
+    <h2 id="iosTitle">Telefona necə yükləmək olar</h2>
+    <ol>
+      <li>Safari-də <b>Paylaş</b> düyməsinə toxunun <span aria-hidden="true">(kvadrat və yuxarı ox)</span>.</li>
+      <li>Siyahıda <b>“Ana ekrana əlavə et”</b> seçin.</li>
+      <li>Sağ yuxarıda <b>“Əlavə et”</b> basın. Sehrli Döşəmə ikonu ana ekranda görünəcək.</li>
+    </ol>
+    <p class="note">Bu yalnız Safari-də işləyir. Chrome-dan açmısınızsa, ünvanı Safari-də açın.</p>
+    <form method="dialog"><button class="btn primary" type="submit">Başa düşdüm</button></form>
+  </dialog>
 
   <section id="landing" class="landing" aria-label="Sehrli Döşəmə haqqında">
     <div class="sn-strip">

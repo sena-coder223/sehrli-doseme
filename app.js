@@ -1323,3 +1323,31 @@
   resize();
   requestAnimationFrame(frame);
 })();
+
+// Install (PWA): Chrome/Edge/Android get the browser prompt; iPhone/iPad Safari get short instructions.
+(() => {
+  const btn = document.getElementById('installBtn');
+  const dlg = document.getElementById('iosInstall');
+  if (!btn) return;
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let deferred = null;
+  if (standalone()) return;
+  if (ios) btn.classList.remove('hidden');
+  addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferred = e;
+    btn.classList.remove('hidden');
+  });
+  addEventListener('appinstalled', () => { deferred = null; btn.classList.add('hidden'); });
+  btn.addEventListener('click', async () => {
+    if (deferred) {
+      deferred.prompt();
+      const { outcome } = await deferred.userChoice;
+      deferred = null;
+      if (outcome === 'accepted') btn.classList.add('hidden');
+    } else if (ios && dlg && dlg.showModal) {
+      dlg.showModal();
+    }
+  });
+})();

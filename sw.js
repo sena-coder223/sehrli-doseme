@@ -1,5 +1,5 @@
-const CACHE = 'doseme-v19';
-const ASSETS = ['./', 'index.html', 'style.css', 'motion.js', 'sound.js', 'games.js', 'report.js', 'license.js', 'app.js', 'manifest.webmanifest', 'img/icon-192.png', 'img/icon-512.png'];
+const CACHE = 'doseme-v20';
+const ASSETS = ['./', 'index.html', 'style.css', 'motion.js', 'sound.js', 'games.js', 'report.js', 'license.js', 'app.js', 'manifest.webmanifest', 'img/icon-192.png', 'img/icon-512.png', 'img/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
