@@ -4,13 +4,13 @@
 
   const stage = $('stage');
   const ctx = stage.getContext('2d');
-  const screens = { menu: $('menu'), settings: $('settings'), calibrate: $('calibrate'), report: $('report'), guide: $('guide'), pro: $('pro'), manual: $('manual'), proGuide: $('proGuide'), access: $('access'), admin: $('admin') };
+  const screens = { menu: $('menu'), settings: $('settings'), calibrate: $('calibrate'), report: $('report'), guide: $('guide'), pro: $('pro'), manual: $('manual'), proGuide: $('proGuide'), access: $('access'), admin: $('admin'), schedule: $('schedule') };
   const OVERLAYS = ['settings', 'report', 'guide', 'pro', 'manual', 'proGuide', 'access', 'admin'];
   const hud = $('hud');
   const hudText = $('hudText');
 
   const settings = Object.assign(
-    { sensitivity: 0.5, sound: true, debug: false, deviceId: '', corners: null, mirror: false, view: 'projector', calm: false, sessionMin: 0, child: '', proFct: false, proRir: false, breakSec: 60, lessonSet: 'color', lessonTrials: 10 },
+    { sensitivity: 0.5, sound: true, debug: false, deviceId: '', corners: null, mirror: false, view: 'projector', calm: false, sessionMin: 0, child: '', proFct: false, proRir: false, breakSec: 60, lessonSet: 'color', lessonTrials: 10, lessonDelay: 0, proToken: false, tokenGoal: 5, tokenReward: '', sched: [] },
     load()
   );
 
@@ -77,6 +77,11 @@
     $('breakSec').value = String(settings.breakSec);
     $('lessonSet').value = settings.lessonSet;
     $('lessonTrials').value = String(settings.lessonTrials);
+    $('lessonDelay').value = String(settings.lessonDelay || 0);
+    $('proToken').checked = settings.proToken;
+    $('tokenGoal').value = String(settings.tokenGoal);
+    $('tokenReward').value = settings.tokenReward || '';
+    renderSchedEdit();
     $('rirBtn').classList.toggle('hidden', !(settings.proRir && License.isPro()));
   }
 
@@ -176,6 +181,7 @@
     game.resize(W, H);
     Report.start(def, settings.child, chosen);
     Games.setTracker(onTrack);
+    tokens = 0;
     intro = 3;
     elapsed = 0;
     limit = (Number(settings.sessionMin) || 0) * 60;
@@ -193,6 +199,58 @@
   function onTrack(kind, detail) {
     Report.track(kind, detail);
     if (detail === 'Fasilə' && settings.proFct) startBreak();
+    if (kind === 'ok' && tokenOn() && mode === 'play') {
+      tokens++;
+      if (tokens >= tokenGoal()) startReward();
+    }
+  }
+
+  // Token board (reinforcement): every correct answer fills a star; a full board pauses for the reward.
+  let tokens = 0;
+  let rewardLeft = 0;
+  const tokenOn = () => settings.proToken && License.isPro();
+  const tokenGoal = () => Number(settings.tokenGoal) || 5;
+  const rewardText = () => (settings.tokenReward || '').trim() || 'Sevdiyin şey';
+  function startReward() {
+    Report.track('note', `lövhə doldu: ${rewardText()}`);
+    rewardLeft = 6;
+    mode = 'reward';
+    hudText.textContent = '';
+    Sound.success();
+    Sound.say(`Afərin! Mükafat: ${rewardText()}`);
+  }
+  function drawTokens() {
+    if (!tokenOn()) return;
+    const n = tokenGoal();
+    const S = Math.min(W, H);
+    const s = Math.min(S * 0.075, (W * 0.6) / n);
+    const pad = s * 0.25;
+    const bw = n * s + pad * 2;
+    box(14, H - s - pad * 2 - 18, bw, s + pad * 2, s * 0.35, 'rgba(15, 23, 42, 0.55)');
+    ctx.font = `${Math.round(s * 0.8)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < n; i++) {
+      ctx.globalAlpha = i < tokens ? 1 : 0.25;
+      ctx.fillStyle = '#000';
+      ctx.fillText('⭐', 14 + pad + s * (i + 0.5), H - s / 2 - pad - 18);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function drawReward(dt) {
+    rewardLeft -= dt;
+    const S = Math.min(W, H);
+    ctx.fillStyle = '#422006';
+    ctx.fillRect(0, 0, W, H);
+    const k = Math.min(1, (6 - rewardLeft) / 0.5);
+    ctx.font = `${Math.round(S * 0.2 * k)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    ctx.fillStyle = '#000';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🎁', W / 2, H * 0.42);
+    txt('Afərin!', W / 2, H * 0.16, S * 0.1, '#fef3c7', 900);
+    txt(`Mükafat: ${rewardText()}`, W / 2, H * 0.7, S * 0.06, '#fde68a', 800);
+    if (rewardLeft <= 0) { tokens = 0; mode = 'play'; Sound.chime(2); }
   }
   function startBreak() {
     if (mode !== 'play') return;
@@ -326,6 +384,102 @@
     hud.classList.remove('hidden');
     hudText.textContent = '';
     keepAwake();
+  }
+
+  // Visual schedule (VS): picture steps shown one after another, "now" is highlighted.
+  const SCHED_ITEMS = [
+    { id: 'play', e: '🧸', t: 'Oyun' },
+    { id: 'lesson', e: '📚', t: 'Dərs' },
+    { id: 'eat', e: '🍎', t: 'Yemək' },
+    { id: 'drink', e: '🥤', t: 'Su içmək' },
+    { id: 'wc', e: '🚽', t: 'Tualet' },
+    { id: 'wash', e: '🧼', t: 'Əl yumaq' },
+    { id: 'break', e: '🛋️', t: 'Fasilə' },
+    { id: 'draw', e: '🖍️', t: 'Rəsm' },
+    { id: 'music', e: '🎵', t: 'Musiqi' },
+    { id: 'move', e: '🤸', t: 'Hərəkət' },
+    { id: 'walk', e: '🌳', t: 'Gəzinti' },
+    { id: 'dress', e: '👕', t: 'Geyinmək' },
+    { id: 'sleep', e: '😴', t: 'Yuxu' },
+    { id: 'home', e: '🏠', t: 'Evə getmək' },
+  ];
+  const schedItem = id => SCHED_ITEMS.find(i => i.id === id);
+  let schedIdx = 0;
+  function renderSchedEdit() {
+    const list = $('schedList');
+    list.innerHTML = '';
+    (settings.sched || []).forEach((id, i) => {
+      const it = schedItem(id);
+      if (!it) return;
+      const li = document.createElement('li');
+      li.textContent = `${it.e} ${it.t}`;
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.textContent = '×';
+      rm.setAttribute('aria-label', `${it.t} — sil`);
+      rm.addEventListener('click', () => { settings.sched.splice(i, 1); save(); renderSchedEdit(); });
+      li.append(rm);
+      list.append(li);
+    });
+    $('schedShow').disabled = !(settings.sched || []).length;
+  }
+  function renderSchedShow() {
+    const wrap = $('schedCards');
+    wrap.innerHTML = '';
+    settings.sched.forEach((id, i) => {
+      const it = schedItem(id);
+      if (!it) return;
+      const c = document.createElement('div');
+      c.className = `sched-card${i < schedIdx ? ' done' : ''}${i === schedIdx ? ' now' : ''}`;
+      const ic = document.createElement('span');
+      ic.className = 'ic';
+      ic.textContent = it.e;
+      const lb = document.createElement('span');
+      lb.className = 'lb';
+      lb.textContent = it.t;
+      c.append(ic, lb);
+      wrap.append(c);
+    });
+    const now = schedItem(settings.sched[schedIdx]);
+    const next = schedItem(settings.sched[schedIdx + 1]);
+    $('schedNow').textContent = now ? `İndi: ${now.t}${next ? ` · Sonra: ${next.t}` : ''}` : 'Hamısı bitdi! 🎉';
+    $('schedNext').disabled = !now;
+    if (now) Sound.say(`İndi ${now.t}`);
+  }
+  function bindSchedule() {
+    const pick = $('schedPick');
+    SCHED_ITEMS.forEach(it => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sched-chip';
+      const ic = document.createElement('span');
+      ic.textContent = it.e;
+      b.append(ic, it.t);
+      b.addEventListener('click', () => {
+        settings.sched = settings.sched || [];
+        if (settings.sched.length >= 8) return;
+        settings.sched.push(it.id);
+        save();
+        renderSchedEdit();
+      });
+      pick.append(b);
+    });
+    $('schedClear').addEventListener('click', () => { settings.sched = []; save(); renderSchedEdit(); });
+    $('schedShow').addEventListener('click', () => {
+      if (!License.isPro() || !settings.sched.length) return;
+      Sound.unlock();
+      schedIdx = 0;
+      show('schedule');
+      renderSchedShow();
+      keepAwake();
+    });
+    $('schedNext').addEventListener('click', () => {
+      schedIdx++;
+      if (schedIdx >= settings.sched.length) Sound.success(); else Sound.chime(2);
+      renderSchedShow();
+    });
+    $('schedReset').addEventListener('click', () => { schedIdx = 0; renderSchedShow(); });
+    $('schedBack').addEventListener('click', () => show('pro'));
   }
 
   function toMenu() {
@@ -762,7 +916,12 @@
     $('breakSec').addEventListener('change', e => { settings.breakSec = Number(e.target.value) || 60; save(); });
     $('lessonSet').addEventListener('change', e => { settings.lessonSet = e.target.value; save(); });
     $('lessonTrials').addEventListener('change', e => { settings.lessonTrials = Number(e.target.value) || 10; save(); });
-    $('lessonStart').addEventListener('click', () => play(Games.lesson(settings.lessonSet, settings.lessonTrials)));
+    $('lessonStart').addEventListener('click', () => play(Games.lesson(settings.lessonSet, settings.lessonTrials, Number(settings.lessonDelay) || 0)));
+    $('lessonDelay').addEventListener('change', e => { settings.lessonDelay = Number(e.target.value) || 0; save(); });
+    $('proToken').addEventListener('change', e => { settings.proToken = e.target.checked; save(); });
+    $('tokenGoal').addEventListener('change', e => { settings.tokenGoal = Number(e.target.value) || 5; save(); });
+    $('tokenReward').addEventListener('change', e => { settings.tokenReward = e.target.value.trim().slice(0, 30); save(); });
+    bindSchedule();
     $('abcForm').addEventListener('submit', e => {
       e.preventDefault();
       const b = $('abcB').value.trim();
@@ -830,7 +989,7 @@
     window.addEventListener('keydown', e => {
       if ((e.key === 'y' || e.key === 'Y') && settings.proRir && License.isPro()) { startRedirect(); return; }
       if (e.key !== 'Escape') return;
-      if (['play', 'choose', 'done', 'break', 'redirect'].includes(mode)) toMenu();
+      if (['play', 'choose', 'done', 'break', 'redirect', 'reward'].includes(mode)) toMenu();
       else if (mode === 'calibrate') { mode = 'menu'; show('settings'); }
       else if (OVERLAYS.some(k => !screens[k].classList.contains('hidden'))) show('menu');
     });
@@ -981,6 +1140,7 @@
       else {
         updateFct(dt);
         drawFct();
+        drawTokens();
         if (limit) drawTimer();
       }
       const t = game.hud();
@@ -988,6 +1148,8 @@
       if (limit && elapsed >= limit) endSession();
     } else if (mode === 'break') {
       drawBreak(dt);
+    } else if (mode === 'reward') {
+      drawReward(dt);
     } else if (mode === 'redirect') {
       drawRedirect(dt);
     } else if (mode === 'choose') {

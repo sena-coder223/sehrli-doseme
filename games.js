@@ -2075,13 +2075,45 @@ const Games = (() => {
         { id: 'star', c: '#a78bfa', is: 'Bu ulduzdur', with: 'Birlikdə: ulduz', ask: 'Ulduzu göstər', word: 'Ulduz' },
       ],
     },
+    animal: {
+      title: 'Heyvanlar',
+      items: [
+        { id: 'cat', e: '🐱', c: '#fde68a', is: 'Bu pişikdir', with: 'Birlikdə: pişik', ask: 'Pişiyi göstər', word: 'Pişik' },
+        { id: 'dog', e: '🐶', c: '#fed7aa', is: 'Bu itdir', with: 'Birlikdə: it', ask: 'İti göstər', word: 'İt' },
+        { id: 'fish', e: '🐟', c: '#bae6fd', is: 'Bu balıqdır', with: 'Birlikdə: balıq', ask: 'Balığı göstər', word: 'Balıq' },
+        { id: 'bird', e: '🐦', c: '#bbf7d0', is: 'Bu quşdur', with: 'Birlikdə: quş', ask: 'Quşu göstər', word: 'Quş' },
+      ],
+    },
+    feel: {
+      title: 'Hisslər',
+      items: [
+        { id: 'happy', e: '😊', c: '#fef08a', is: 'Bu sevincdir', with: 'Birlikdə: sevinc', ask: 'Sevinci göstər', word: 'Sevinc' },
+        { id: 'sad', e: '😢', c: '#bfdbfe', is: 'Bu kədərdir', with: 'Birlikdə: kədər', ask: 'Kədəri göstər', word: 'Kədər' },
+        { id: 'angry', e: '😠', c: '#fecaca', is: 'Bu hirsdir', with: 'Birlikdə: hirs', ask: 'Hirsi göstər', word: 'Hirs' },
+        { id: 'scared', e: '😨', c: '#ddd6fe', is: 'Bu qorxudur', with: 'Birlikdə: qorxu', ask: 'Qorxunu göstər', word: 'Qorxu' },
+      ],
+    },
   };
 
-  function lesson(setId, trials) {
+  function lesson(setId, trials, delay = 0) {
     const set = LESSON_SETS[setId] || LESSON_SETS.color;
-    const ANSWER_WAIT = 7;
+    // TD: in the "Özün" phase the correct answer is hinted only after `delay` seconds without a response.
+    const ANSWER_WAIT = delay ? delay + 5 : 7;
     let w = 1, h = 1, S = 1, t = 0;
-    let step = 0, phase = 'model', phT = 0, fb = '', fbT = 0, right = 0;
+    let step = 0, phase = 'model', phT = 0, fb = '', fbT = 0, right = 0, helped = 0;
+    function drawItem(ctx, it, x, y, r) {
+      if (it.e) {
+        ctx.fillStyle = it.c;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        emoji(ctx, it.e, x, y + r * 0.05, r * 1.25);
+        return;
+      }
+      ctx.fillStyle = it.c;
+      shape(ctx, setId === 'shape' ? it.id : 'circle', x, y, r);
+      ctx.fill();
+    }
     let order = [];
     let row = [];
     let item = null;
@@ -2132,9 +2164,10 @@ const Games = (() => {
         } else if (phase === 'test') {
           const got = picked(dt, input);
           if (got === item) {
-            right++;
+            const prompted = delay > 0 && phT > delay;
+            if (prompted) helped++; else right++;
             step++;
-            track('ok', `${item.word} ✓`);
+            track('ok', prompted ? `${item.word} ✓ ipucu ilə` : `${item.word} ✓`);
             Sound.chime(3);
             fb = `Düzdür, ${item.word.toLowerCase()}!`;
             fbT = 1.4;
@@ -2155,6 +2188,7 @@ const Games = (() => {
         if (phase === 'end') {
           textLine(ctx, 'Dərs bitdi', w / 2, h * 0.36, S * 0.1, '#78350f', 900);
           textLine(ctx, `${trials} addımdan ${right} düz cavab`, w / 2, h * 0.54, S * 0.055, '#92400e', 700);
+          if (delay) textLine(ctx, `İpucu ilə: ${helped}`, w / 2, h * 0.64, S * 0.045, '#b45309', 700);
           return;
         }
         const r = S * 0.09;
@@ -2170,9 +2204,7 @@ const Games = (() => {
         });
         if (phase === 'model') {
           const k = Math.min(1, phT / 0.4);
-          ctx.fillStyle = item.c;
-          shape(ctx, setId === 'shape' ? item.id : 'circle', w / 2, h * 0.6, r * 1.6 * k);
-          ctx.fill();
+          drawItem(ctx, item, w / 2, h * 0.6, r * 1.6 * k);
           ring(ctx, w / 2, h * 0.6, r * 2.1, 1, '#f59e0b', S * 0.01);
         } else {
           row.forEach((o, i) => {
@@ -2180,11 +2212,10 @@ const Games = (() => {
             ctx.save();
             ctx.shadowColor = 'rgba(120, 53, 15, 0.25)';
             ctx.shadowBlur = S * 0.02;
-            ctx.fillStyle = o.it.c;
-            shape(ctx, setId === 'shape' ? o.it.id : 'circle', p.x, p.y, r);
-            ctx.fill();
+            drawItem(ctx, o.it, p.x, p.y, r);
             ctx.restore();
-            if (phase === 'lead' && o.it === item) {
+            const hinted = phase === 'lead' || (phase === 'test' && delay > 0 && phT > delay);
+            if (hinted && o.it === item) {
               const pulse = (Math.sin(t * 5) + 1) / 2;
               ctx.save();
               ctx.globalAlpha = 0.5 + pulse * 0.5;
@@ -2310,9 +2341,9 @@ const Games = (() => {
   list.setOverlay = v => { overlay = !!v; };
   list.setCalm = v => { calm = !!v; };
   list.setTracker = fn => { tracker = fn; };
-  list.lesson = (setId, trials) => ({
+  list.lesson = (setId, trials, delay) => ({
     id: 'lesson', title: `Dərs: ${(LESSON_SETS[setId] || LESSON_SETS.color).title}`,
-    create: () => lesson(setId, trials),
+    create: () => lesson(setId, trials, delay),
   });
   return list;
 })();

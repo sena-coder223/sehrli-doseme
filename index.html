@@ -268,6 +268,16 @@
     </label>
     <label class="toggle"><input id="proRir" type="checkbox"> <span>Yönləndir düyməsi · RIR</span></label>
     <small class="hint">Oyun zamanı yuxarıda “Yönləndir” düyməsi görünür, klaviaturada Y hərfi də işləyir. Basanda ekrana qısa tapşırıq çıxır: topu tutmaq. Tapşırıq bitəndə oyun qaldığı yerdən davam edir.</small>
+    <label class="toggle"><input id="proToken" type="checkbox"> <span>Möhkəmləndirmə lövhəsi · R</span></label>
+    <small class="hint">Ekranın sol aşağı küncündə boş ulduzlar görünür. Hər düz cavab bir ulduzu doldurur. Lövhə dolanda oyun qısa dayanır və ekranda mükafat yazılır. Ulduz yalnız düz cavabı sayılan oyunlarda dolur: Rəngi tap, Fiqurlar, Ulduz say, Addım-addım, dərs rejimi və başqaları.</small>
+    <div class="row inline">
+      <select id="tokenGoal" aria-label="Neçə ulduzdan sonra mükafat">
+        <option value="3">3 ulduz</option>
+        <option value="5">5 ulduz</option>
+        <option value="10">10 ulduz</option>
+      </select>
+      <input id="tokenReward" type="text" maxlength="30" autocomplete="off" placeholder="Mükafat: məsələn, sabun köpüyü" aria-label="Mükafat">
+    </div>
 
     <h3>Dərs rejimi · Direct Instruction</h3>
     <p class="note">Hər addım üç mərhələdən keçir: tətbiq göstərir, uşaq köməklə toxunur, sonra özü tapır. Səhv və ya cavabsız qalan addım yenidən “Göstər” mərhələsindən başlayır.</p>
@@ -275,6 +285,8 @@
       <select id="lessonSet" aria-label="Dərsin mövzusu">
         <option value="color">Rənglər</option>
         <option value="shape">Fiqurlar</option>
+        <option value="animal">Heyvanlar</option>
+        <option value="feel">Hisslər</option>
       </select>
       <select id="lessonTrials" aria-label="Addım sayı">
         <option value="6">6 addım</option>
@@ -282,6 +294,25 @@
         <option value="16">16 addım</option>
       </select>
       <button id="lessonStart" class="btn primary" type="button">Dərsi başlat</button>
+    </div>
+    <label class="field">
+      <span>İpucunu gecikdirmə · TD</span>
+      <select id="lessonDelay">
+        <option value="0">Söndürülüb</option>
+        <option value="2">2 saniyə</option>
+        <option value="4">4 saniyə</option>
+        <option value="6">6 saniyə</option>
+      </select>
+      <small>“Özün” mərhələsində uşaq bu müddət ərzində cavab verməsə, düz cavab işıqlanır. İpucu ilə verilən cavablar hesabatda ayrıca yazılır. Uşaq irəlilədikcə müddəti artırın.</small>
+    </label>
+
+    <h3>Vizual cədvəl · VS</h3>
+    <p class="note">Günün və ya seansın addımlarını şəkillərlə düzün. Uşaq nəyin indi, nəyin sonra olduğunu görür. Kartlara basaraq ardıcıllıq qurun, ən çox 8 addım.</p>
+    <div id="schedPick" class="sched-pick"></div>
+    <ol id="schedList" class="sched-list"></ol>
+    <div class="row">
+      <button id="schedShow" class="btn primary" type="button">Cədvəli göstər</button>
+      <button id="schedClear" class="btn" type="button">Təmizlə</button>
     </div>
 
     <h3>ABC qeydi · FBA</h3>
@@ -339,6 +370,17 @@
       <button id="proSettings" class="btn" type="button">Ayarlar</button>
       <button id="closePro" class="btn primary" type="button">Bağla</button>
     </div>
+  </div>
+</section>
+
+<section id="schedule" class="screen hidden" aria-labelledby="schedTitle">
+  <h2 id="schedTitle" class="sr-only">Vizual cədvəl</h2>
+  <div id="schedCards" class="sched-cards"></div>
+  <p id="schedNow" class="sched-now" aria-live="polite"></p>
+  <div class="sched-actions">
+    <button id="schedBack" class="btn" type="button">← Geri</button>
+    <button id="schedReset" class="btn" type="button">Yenidən</button>
+    <button id="schedNext" class="btn primary" type="button">✓ Bitdi</button>
   </div>
 </section>
 

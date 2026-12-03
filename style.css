@@ -452,3 +452,26 @@ a.btn { text-decoration: none; display: inline-block; }
   .abbr dd { margin-bottom: 10px; }
 }
 @media (prefers-reduced-motion: no-preference) { #menu { scroll-behavior: smooth; } }
+
+/* Vizual cədvəl */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sched-pick { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.sched-chip { min-height: 44px; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.04); color: var(--text); font: inherit; font-size: 15px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.sched-chip span { font-size: 22px; }
+.sched-list { list-style: none; counter-reset: s; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.sched-list:empty::before { content: 'Cədvəl boşdur.'; color: var(--muted); font-size: 14px; }
+.sched-list li { counter-increment: s; display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border-radius: 12px; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.35); font-size: 15px; }
+.sched-list li::before { content: counter(s) '.'; color: var(--muted); font-size: 13px; }
+.sched-list button { width: 44px; height: 44px; border: 0; background: none; color: var(--muted); font-size: 20px; cursor: pointer; }
+#schedule { background: #fffbeb; color: #422006; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
+.sched-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.sched-card { width: clamp(96px, 26vw, 170px); aspect-ratio: 3 / 4; border-radius: 22px; background: #fff; border: 3px solid #fde68a; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; position: relative; transition: transform .25s ease, opacity .25s ease; }
+.sched-card .ic { font-size: clamp(44px, 12vw, 84px); line-height: 1; }
+.sched-card .lb { font-weight: 800; font-size: clamp(15px, 3.6vw, 22px); text-align: center; }
+.sched-card.now { border-color: #f59e0b; box-shadow: 0 0 0 6px rgba(245,158,11,0.25); transform: scale(1.08); }
+.sched-card.done { opacity: 0.35; }
+.sched-card.done::after { content: '✓'; position: absolute; top: 6px; right: 10px; font-size: 28px; font-weight: 900; color: #16a34a; }
+.sched-now { text-align: center; font-size: clamp(22px, 6vw, 40px); font-weight: 900; margin: 0; }
+.sched-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+#schedule .btn:not(.primary) { color: #422006; border-color: rgba(66,32,6,0.25); background: rgba(66,32,6,0.06); }
+@media (prefers-reduced-motion: reduce) { .sched-card { transition: none; } }
