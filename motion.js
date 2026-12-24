@@ -33,6 +33,26 @@ const Motion = (() => {
   let corners = defaultCorners(false);
   let lastGlobal = 0;
   let viewRatio = GH / GW;
+  // Only the part of the camera image that holds the projection is analysed,
+  // so a small, distant projection still gets the full PW×PH detail.
+  let crop = { x0: 0, y0: 0, x1: 1, y1: 1 };
+
+  function cropFromCorners(c) {
+    let x0 = 1;
+    let y0 = 1;
+    let x1 = 0;
+    let y1 = 0;
+    c.forEach(([x, y]) => {
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+    });
+    const mx = (x1 - x0) * 0.04;
+    const my = (y1 - y0) * 0.04;
+    x0 = Math.max(0, x0 - mx); y0 = Math.max(0, y0 - my);
+    x1 = Math.min(1, x1 + mx); y1 = Math.min(1, y1 + my);
+    if (x1 - x0 < 0.12 || y1 - y0 < 0.12) return { x0: 0, y0: 0, x1: 1, y1: 1 };
+    return { x0, y0, x1, y1 };
+  }
 
   function defaultCorners(mirror) {
     return mirror
@@ -77,6 +97,9 @@ const Motion = (() => {
 
   function rebuildMap() {
     const H = homography(corners) || homography(defaultCorners(false));
+    crop = cropFromCorners(corners);
+    const cw = crop.x1 - crop.x0;
+    const ch = crop.y1 - crop.y0;
     let k = 0;
     for (let gy = 0; gy < GH; gy++) {
       for (let gx = 0; gx < GW; gx++) {
@@ -85,8 +108,8 @@ const Motion = (() => {
             const u = (gx + (sx + 0.5) / SAMPLES) / GW;
             const v = (gy + (sy + 0.5) / SAMPLES) / GH;
             const [x, y] = H(u, v);
-            const px = Math.floor(x * PW);
-            const py = Math.floor(y * PH);
+            const px = Math.floor(((x - crop.x0) / cw) * PW);
+            const py = Math.floor(((y - crop.y0) / ch) * PH);
             cellMap[k++] = px >= 0 && px < PW && py >= 0 && py < PH ? py * PW + px : -1;
           }
         }
@@ -97,8 +120,8 @@ const Motion = (() => {
   async function start(deviceId, facing = 'environment') {
     stop();
     const video$ = deviceId
-      ? { deviceId: { exact: deviceId }, width: { ideal: 640 }, height: { ideal: 480 } }
-      : { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } };
+      ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 960 } }
+      : { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 960 } };
     stream = await navigator.mediaDevices.getUserMedia({ video: video$, audio: false });
     video.srcObject = stream;
     await video.play();
@@ -130,7 +153,9 @@ const Motion = (() => {
     if (now === lastTime) return false;
     const fdt = Math.min(0.2, Math.max(0.01, now - lastTime || 0.033));
     lastTime = now;
-    pctx.drawImage(video, 0, 0, PW, PH);
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    pctx.drawImage(video, crop.x0 * vw, crop.y0 * vh, (crop.x1 - crop.x0) * vw, (crop.y1 - crop.y0) * vh, 0, 0, PW, PH);
     const d = pctx.getImageData(0, 0, PW, PH).data;
     const thr = 60 - sensitivity * 48;
     const pthr = thr * 1.25;
@@ -270,10 +295,12 @@ const Motion = (() => {
     }
     ctx.save();
     ctx.fillStyle = 'rgba(253, 224, 71, 0.55)';
-    const sx = w / PW;
-    const sy = h / PH;
+    const sx = (w * (crop.x1 - crop.x0)) / PW;
+    const sy = (h * (crop.y1 - crop.y0)) / PH;
+    const ox = w * crop.x0;
+    const oy = h * crop.y0;
     for (let i = 0; i < PW * PH; i++) {
-      if (mask[i]) ctx.fillRect((i % PW) * sx, Math.floor(i / PW) * sy, sx, sy);
+      if (mask[i]) ctx.fillRect(ox + (i % PW) * sx, oy + Math.floor(i / PW) * sy, sx, sy);
     }
     ctx.restore();
   }
@@ -316,6 +343,8 @@ const Motion = (() => {
   function setCorners(c) {
     corners = c.map(p => [p[0], p[1]]);
     rebuildMap();
+    prev = null;
+    back = null;
   }
 
   rebuildMap();
